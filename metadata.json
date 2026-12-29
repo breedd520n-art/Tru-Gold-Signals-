@@ -1,0 +1,6 @@
+{
+  "name": "Tru Gold Signals",
+  "description": "BezzlePulse XAU/USD gold trading signals, interactive chart, technical scanner, risk analytics, and Telegram alert dispatcher.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

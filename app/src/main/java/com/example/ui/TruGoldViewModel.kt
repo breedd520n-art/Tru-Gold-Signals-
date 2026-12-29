@@ -1,0 +1,532 @@
+package com.example.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.CandlePoint
+import com.example.data.DispatchLog
+import com.example.data.FeedMode
+import com.example.data.IndicatorBias
+import com.example.data.IndicatorReading
+import com.example.data.IntegrationConfig
+import com.example.data.LiveAlert
+import com.example.data.MonthlyReturn
+import com.example.data.PerformanceStats
+import com.example.data.PivotLevel
+import com.example.data.PricePoint
+import com.example.data.SignalDirection
+import com.example.data.SignalFilter
+import com.example.data.SignalSeedData
+import com.example.data.SignalStatus
+import com.example.data.TickerQuote
+import com.example.data.Timeframe
+import com.example.data.TimeframeConfluence
+import com.example.data.TradingSignal
+import com.example.data.local.AppDatabase
+import com.example.data.local.ConfigStore
+import com.example.data.local.DispatchLogEntity
+import com.example.data.local.toEntity
+import com.example.data.remote.IntegrationClient
+import com.example.data.remote.PriceFetchResult
+import com.example.data.remote.TelegramDispatchResult
+import java.util.UUID
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.round
+import kotlin.math.sin
+import kotlin.random.Random
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import okhttp3.WebSocket
+
+enum class AppDestination(val route: String) {
+    DASHBOARD("dashboard"),
+    SIGNALS("signals"),
+    SCANNER("scanner"),
+    MARKETS("markets"),
+    PERFORMANCE("performance"),
+    ALERTS("alerts"),
+}
+
+data class CalculatorState(
+    val balanceInput: String = "10000",
+    val riskPercentInput: String = "1.0",
+    val stopLossPointsInput: String = "8.5",
+    val rewardRatioInput: String = "2.5",
+) {
+    val balance: Double get() = balanceInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+    val riskPercent: Double get() = riskPercentInput.toDoubleOrNull()?.coerceIn(0.0, 100.0) ?: 0.0
+    val stopLossPoints: Double get() = stopLossPointsInput.toDoubleOrNull()?.coerceAtLeast(0.1) ?: 0.1
+    val rewardRatio: Double get() = rewardRatioInput.toDoubleOrNull()?.coerceAtLeast(0.1) ?: 0.1
+
+    val riskDollars: Double get() = balance * (riskPercent / 100.0)
+    val recommendedLots: Double get() = (riskDollars / (stopLossPoints * 100.0)).coerceAtLeast(0.0)
+    val potentialProfit: Double get() = riskDollars * rewardRatio
+}
+
+data class TruGoldUiState(
+    val currentDestination: AppDestination = AppDestination.DASHBOARD,
+    val currentPrice: Double = SignalSeedData.BASE_PRICE,
+    val dayOpenPrice: Double = SignalSeedData.BASE_PRICE - SignalSeedData.BASE_DELTA,
+    val priceDelta: Double = SignalSeedData.BASE_DELTA,
+    val changePercent: Double = SignalSeedData.BASE_CHANGE_PERCENT,
+    val sessionHigh: Double = 2401.20,
+    val sessionLow: Double = 2354.60,
+    val spread: Double = 0.24,
+    val selectedTimeframe: Timeframe = Timeframe.M15,
+    val candles: List<CandlePoint> = SignalSeedData.candlesForTimeframe(Timeframe.M15),
+    val chartPoints: List<PricePoint> = SignalSeedData.initialSeriesFor(Timeframe.M15),
+    val topTickers: List<TickerQuote> = SignalSeedData.topTickers,
+    val topMovers: List<TickerQuote> = SignalSeedData.topMovers,
+    val feedMode: FeedMode = FeedMode.SIMULATED,
+    val feedStatusNote: String = "Demo tick feed active",
+    val lastPriceUp: Boolean = true,
+    val verdictTitle: String = "STRONG BUY",
+    val verdictSubtitle: String = "Momentum Bullish",
+    val convictionScore: Int = 94,
+    val pulseIndex: Double = 87.6,
+    val pulseIndexDelta: Double = 12.4,
+    val pulseIndexSeries: List<Float> = SignalSeedData.pulseIndexSeries,
+    val entryZoneText: String = "2,381.20 - 2,384.50",
+    val targetPrice: Double = 2412.00,
+    val autoExecEnabled: Boolean = true,
+    val bullishMoodPercent: Int = 84,
+    val volatilityPercent: Int = 62,
+    val insightText: String = "Gold consolidation breakout above 2,380. Momentum and volume confirming bullish continuation.",
+    val insightUpdatedSeconds: Int = 12,
+    val searchQuery: String = "",
+    val signals: List<TradingSignal> = SignalSeedData.defaultSignals,
+    val signalFilter: SignalFilter = SignalFilter.ALL,
+    val liveAlerts: List<LiveAlert> = SignalSeedData.liveAlerts,
+    val indicators: List<IndicatorReading> = SignalSeedData.indicatorsForTimeframe(Timeframe.M15),
+    val timeframeConfluence: List<TimeframeConfluence> = SignalSeedData.timeframeConfluence,
+    val pivotLevels: List<PivotLevel> = SignalSeedData.pivotLevels,
+    val performanceStats: PerformanceStats = SignalSeedData.performanceStats,
+    val activeTradesBars: List<Float> = SignalSeedData.activeTradesBars,
+    val equityCurve: List<Double> = SignalSeedData.equityCurve,
+    val monthlyReturns: List<MonthlyReturn> = SignalSeedData.monthlyReturns,
+    val integrationConfig: IntegrationConfig = IntegrationConfig(),
+    val dispatchLogs: List<DispatchLog> = emptyList(),
+    val calculator: CalculatorState = CalculatorState(),
+    val isSendingTelegram: Boolean = false,
+    val showIntegrationsSheet: Boolean = false,
+    val showCreateSignalSheet: Boolean = false,
+    val selectedSignalForDetail: TradingSignal? = null,
+) {
+    val filteredSignals: List<TradingSignal>
+        get() {
+            val byFilter = when (signalFilter) {
+                SignalFilter.ALL -> signals
+                SignalFilter.BUY -> signals.filter { it.direction == SignalDirection.BUY }
+                SignalFilter.SELL -> signals.filter { it.direction == SignalDirection.SELL }
+                SignalFilter.ACTIVE -> signals.filter { it.status == SignalStatus.ACTIVE }
+            }
+            val q = searchQuery.trim()
+            return if (q.isEmpty()) byFilter else byFilter.filter {
+                it.pair.contains(q, ignoreCase = true) ||
+                    it.title.contains(q, ignoreCase = true) ||
+                    it.direction.label.contains(q, ignoreCase = true)
+            }
+        }
+
+    val rsiIndicator: IndicatorReading? get() = indicators.firstOrNull { it.name.startsWith("RSI") }
+    val macdIndicator: IndicatorReading? get() = indicators.firstOrNull { it.name.startsWith("MACD") }
+    val volumeIndicator: IndicatorReading? get() = indicators.firstOrNull { it.name.startsWith("VOLUME") }
+}
+
+class TruGoldViewModel(application: Application) : AndroidViewModel(application) {
+    private val database = AppDatabase.getInstance(application)
+    private val signalDao = database.signalDao()
+    private val configStore = ConfigStore(application)
+    private val integrationClient = IntegrationClient()
+
+    private val _uiState = MutableStateFlow(TruGoldUiState())
+    val uiState: StateFlow<TruGoldUiState> = _uiState.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    private var customSignalsCache: List<TradingSignal> = emptyList()
+    private var feedJob: Job? = null
+    private var activeWebSocket: WebSocket? = null
+    private var tickStep = 0
+
+    init {
+        observePersistence()
+        startDemoFeed()
+    }
+
+    private fun observePersistence() {
+        viewModelScope.launch {
+            signalDao.observeCustomSignals().collect { entities ->
+                customSignalsCache = entities.map { it.toDomain() }
+                _uiState.update { state ->
+                    state.copy(signals = customSignalsCache + SignalSeedData.defaultSignals)
+                }
+            }
+        }
+        viewModelScope.launch {
+            signalDao.observeDispatchLogs().collect { logs ->
+                _uiState.update { state ->
+                    state.copy(dispatchLogs = logs.map { it.toDomain() })
+                }
+            }
+        }
+        viewModelScope.launch {
+            configStore.configFlow.collect { config ->
+                val previous = _uiState.value.integrationConfig
+                _uiState.update { it.copy(integrationConfig = config) }
+                if (config.websocketUrl != previous.websocketUrl ||
+                    config.priceApiUrl != previous.priceApiUrl
+                ) {
+                    configureMarketFeed(config)
+                }
+            }
+        }
+    }
+
+    private fun configureMarketFeed(config: IntegrationConfig) {
+        activeWebSocket?.close(1000, "Reconfiguring")
+        activeWebSocket = null
+        feedJob?.cancel()
+
+        when {
+            config.websocketUrl.isNotBlank() -> {
+                _uiState.update {
+                    it.copy(feedMode = FeedMode.WEBSOCKET, feedStatusNote = "Connecting WSS...")
+                }
+                activeWebSocket = integrationClient.openPriceWebSocket(
+                    url = config.websocketUrl,
+                    onPriceTick = { price -> applyPriceUpdate(price) },
+                    onConnectionChanged = { connected, note ->
+                        _uiState.update {
+                            it.copy(
+                                feedMode = if (connected) FeedMode.WEBSOCKET else FeedMode.SIMULATED,
+                                feedStatusNote = note,
+                            )
+                        }
+                        if (!connected) startDemoFeed()
+                    },
+                )
+            }
+            config.priceApiUrl.isNotBlank() -> {
+                _uiState.update {
+                    it.copy(feedMode = FeedMode.REST_API, feedStatusNote = "Polling HTTPS API")
+                }
+                feedJob = viewModelScope.launch {
+                    while (true) {
+                        when (val result = integrationClient.fetchPriceFromApi(config.priceApiUrl)) {
+                            is PriceFetchResult.Success -> applyPriceUpdate(result.price)
+                            is PriceFetchResult.Error -> {
+                                _uiState.update { it.copy(feedStatusNote = result.message) }
+                            }
+                        }
+                        delay(8_000L)
+                    }
+                }
+            }
+            else -> startDemoFeed()
+        }
+    }
+
+    private fun startDemoFeed() {
+        feedJob?.cancel()
+        _uiState.update {
+            it.copy(feedMode = FeedMode.SIMULATED, feedStatusNote = "Simulated XAU/USD demo feed")
+        }
+        feedJob = viewModelScope.launch {
+            while (true) {
+                delay(2_400L)
+                tickStep++
+                val wave = sin(tickStep * 0.48) * 0.34
+                val jitter = (Random.nextDouble() - 0.49) * 0.48
+                val nextPrice = (_uiState.value.currentPrice + wave + jitter)
+                    .coerceIn(2376.0, 2394.5)
+                applyPriceUpdate(nextPrice)
+            }
+        }
+    }
+
+    private fun applyPriceUpdate(newPrice: Double) {
+        _uiState.update { state ->
+            val rounded = round(newPrice * 100.0) / 100.0
+            val isUp = rounded >= state.currentPrice
+            val delta = rounded - state.dayOpenPrice
+            val changePct = (delta / state.dayOpenPrice) * 100.0
+            val updatedLastCandle = state.candles.lastOrNull()?.let { last ->
+                last.copy(
+                    close = rounded,
+                    high = max(last.high, rounded),
+                    low = min(last.low, rounded),
+                )
+            }
+            val updatedCandles = if (updatedLastCandle != null) {
+                state.candles.dropLast(1) + updatedLastCandle
+            } else state.candles
+
+            val dynamicScore = (88 + (changePct * 4.5).toInt()).coerceIn(72, 98)
+            val dynamicPulse = round((82.5 + changePct * 4.1) * 10.0) / 10.0
+            val nextPulseSeries = state.pulseIndexSeries.drop(1) + ((dynamicPulse - 75.0) / 22.0).toFloat().coerceIn(0.25f, 0.96f)
+            val updatedTickers = state.topTickers.map { t ->
+                if (t.symbol == "XAU/USD") {
+                    t.copy(
+                        priceDisplay = String.format(java.util.Locale.US, "%,.2f", rounded),
+                        changePercent = round(changePct * 100.0) / 100.0,
+                    )
+                } else t
+            }
+            state.copy(
+                currentPrice = rounded,
+                priceDelta = delta,
+                changePercent = changePct,
+                sessionHigh = max(state.sessionHigh, rounded),
+                sessionLow = min(state.sessionLow, rounded),
+                lastPriceUp = isUp,
+                candles = updatedCandles,
+                chartPoints = state.chartPoints.drop(1) + PricePoint(rounded, "Now"),
+                topTickers = updatedTickers,
+                convictionScore = dynamicScore,
+                pulseIndex = dynamicPulse.coerceIn(70.0, 96.0),
+                pulseIndexSeries = nextPulseSeries,
+                insightUpdatedSeconds = (state.insightUpdatedSeconds + 2) % 60,
+                verdictTitle = if (dynamicScore >= 85) "STRONG BUY" else "BUY BIAS",
+            )
+        }
+    }
+
+    fun selectDestination(destination: AppDestination) {
+        _uiState.update { it.copy(currentDestination = destination) }
+    }
+
+    fun selectTimeframe(timeframe: Timeframe) {
+        _uiState.update { state ->
+            val newCandles = SignalSeedData.candlesForTimeframe(timeframe)
+            val indicators = SignalSeedData.indicatorsForTimeframe(timeframe)
+            val tfScore = SignalSeedData.timeframeConfluence.firstOrNull { it.timeframe == timeframe }?.score ?: 94
+            state.copy(
+                selectedTimeframe = timeframe,
+                candles = newCandles,
+                chartPoints = newCandles.map { PricePoint(it.close, it.label.ifEmpty { "•" }) },
+                indicators = indicators,
+                convictionScore = tfScore,
+                verdictTitle = when {
+                    tfScore >= 88 -> "STRONG BUY"
+                    tfScore >= 75 -> "BUY BIAS"
+                    else -> "NEUTRAL"
+                },
+            )
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun toggleAutoExec(enabled: Boolean) {
+        _uiState.update { it.copy(autoExecEnabled = enabled) }
+        _messages.tryEmit(
+            if (enabled) "Auto-dispatch alert rule enabled (1.0% risk)."
+            else "Auto-dispatch alert rule paused."
+        )
+    }
+
+    fun selectSignalFilter(filter: SignalFilter) {
+        _uiState.update { it.copy(signalFilter = filter) }
+    }
+
+    fun refreshPriceNow() {
+        val apiUrl = _uiState.value.integrationConfig.priceApiUrl
+        if (apiUrl.isNotBlank()) {
+            viewModelScope.launch {
+                when (val result = integrationClient.fetchPriceFromApi(apiUrl)) {
+                    is PriceFetchResult.Success -> {
+                        applyPriceUpdate(result.price)
+                        _uiState.update { it.copy(insightUpdatedSeconds = 0) }
+                        _messages.tryEmit("XAU/USD updated from Live API.")
+                    }
+                    is PriceFetchResult.Error -> _messages.tryEmit(result.message)
+                }
+            }
+        } else {
+            val bump = _uiState.value.currentPrice + (Random.nextDouble() - 0.44) * 1.15
+            applyPriceUpdate(bump.coerceIn(2376.0, 2395.0))
+            _uiState.update { it.copy(insightUpdatedSeconds = 0) }
+            _messages.tryEmit("BezzlePulse snapshot refreshed.")
+        }
+    }
+
+    fun openIntegrationsSheet() {
+        _uiState.update { it.copy(showIntegrationsSheet = true) }
+    }
+
+    fun dismissIntegrationsSheet() {
+        _uiState.update { it.copy(showIntegrationsSheet = false) }
+    }
+
+    fun openCreateSignalSheet() {
+        _uiState.update { it.copy(showCreateSignalSheet = true) }
+    }
+
+    fun dismissCreateSignalSheet() {
+        _uiState.update { it.copy(showCreateSignalSheet = false) }
+    }
+
+    fun selectSignalDetail(signal: TradingSignal?) {
+        _uiState.update { it.copy(selectedSignalForDetail = signal) }
+    }
+
+    fun saveIntegrationConfig(config: IntegrationConfig) {
+        viewModelScope.launch {
+            configStore.saveConfig(config)
+            _uiState.update { it.copy(showIntegrationsSheet = false) }
+            _messages.tryEmit("Integrations saved.")
+        }
+    }
+
+    fun addCustomSignal(
+        direction: SignalDirection,
+        entryPrice: Double,
+        takeProfit: Double,
+        stopLoss: Double,
+        timeframe: Timeframe,
+        title: String,
+        notes: String,
+        confidence: Int,
+    ) {
+        val newSignal = TradingSignal(
+            id = "custom_${UUID.randomUUID()}",
+            pair = "XAU/USD",
+            direction = direction,
+            entryPrice = entryPrice,
+            takeProfit = takeProfit,
+            stopLoss = stopLoss,
+            changePercent = if (direction == SignalDirection.BUY) 0.65 else -0.45,
+            confidence = confidence.coerceIn(50, 99),
+            timeframe = timeframe,
+            session = "Manual Alert",
+            title = title.ifBlank { "Custom ${direction.label} Setup" },
+            notes = notes.ifBlank { "Logged inside BezzlePulse." },
+            status = SignalStatus.ACTIVE,
+            timestampLabel = "Now",
+            isCustom = true,
+            createdAtMillis = System.currentTimeMillis(),
+        )
+        viewModelScope.launch {
+            signalDao.insertCustomSignal(newSignal.toEntity())
+            _uiState.update { it.copy(showCreateSignalSheet = false) }
+            _messages.tryEmit("Custom ${direction.label} signal saved.")
+        }
+    }
+
+    fun deleteCustomSignal(signal: TradingSignal) {
+        if (!signal.isCustom) return
+        viewModelScope.launch {
+            signalDao.deleteCustomSignal(signal.id)
+            if (_uiState.value.selectedSignalForDetail?.id == signal.id) {
+                _uiState.update { it.copy(selectedSignalForDetail = null) }
+            }
+            _messages.tryEmit("Signal removed.")
+        }
+    }
+
+    fun sendSignalToTelegram(signal: TradingSignal) {
+        val config = _uiState.value.integrationConfig
+        if (!config.isTelegramConfigured) {
+            _uiState.update { it.copy(showIntegrationsSheet = true) }
+            _messages.tryEmit("Connect Telegram Bot Token & Chat ID to execute signal alerts.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSendingTelegram = true) }
+            when (val result = integrationClient.sendTelegramSignal(config, signal)) {
+                is TelegramDispatchResult.Success -> {
+                    signalDao.insertDispatchLog(
+                        DispatchLogEntity(
+                            signalPair = signal.pair,
+                            direction = signal.direction.label,
+                            entryPrice = signal.entryPrice,
+                            channel = "TELEGRAM",
+                            status = "SENT",
+                            detail = "${signal.title} (${signal.timeframe.label})",
+                            timestampMillis = System.currentTimeMillis(),
+                        )
+                    )
+                    _messages.tryEmit("Signal executed to Telegram!")
+                }
+                is TelegramDispatchResult.Error -> {
+                    signalDao.insertDispatchLog(
+                        DispatchLogEntity(
+                            signalPair = signal.pair,
+                            direction = signal.direction.label,
+                            entryPrice = signal.entryPrice,
+                            channel = "TELEGRAM",
+                            status = "FAILED",
+                            detail = result.message,
+                            timestampMillis = System.currentTimeMillis(),
+                        )
+                    )
+                    _messages.tryEmit(result.message)
+                }
+            }
+            _uiState.update { it.copy(isSendingTelegram = false) }
+        }
+    }
+
+    fun logSignalAction(signal: TradingSignal, channel: String, status: String) {
+        viewModelScope.launch {
+            signalDao.insertDispatchLog(
+                DispatchLogEntity(
+                    signalPair = signal.pair,
+                    direction = signal.direction.label,
+                    entryPrice = signal.entryPrice,
+                    channel = channel,
+                    status = status,
+                    detail = "${signal.title} (${signal.timeframe.label})",
+                    timestampMillis = System.currentTimeMillis(),
+                )
+            )
+            _messages.tryEmit(
+                if (channel == "COPY") "Signal copied to clipboard." else "Signal shared."
+            )
+        }
+    }
+
+    fun clearDispatchHistory() {
+        viewModelScope.launch {
+            signalDao.clearDispatchLogs()
+            _messages.tryEmit("Dispatch history cleared.")
+        }
+    }
+
+    fun updateCalculator(
+        balance: String = _uiState.value.calculator.balanceInput,
+        riskPercent: String = _uiState.value.calculator.riskPercentInput,
+        stopLossPoints: String = _uiState.value.calculator.stopLossPointsInput,
+        rewardRatio: String = _uiState.value.calculator.rewardRatioInput,
+    ) {
+        _uiState.update {
+            it.copy(
+                calculator = CalculatorState(
+                    balanceInput = balance,
+                    riskPercentInput = riskPercent,
+                    stopLossPointsInput = stopLossPoints,
+                    rewardRatioInput = rewardRatio,
+                )
+            )
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        activeWebSocket?.close(1000, "ViewModel cleared")
+        feedJob?.cancel()
+    }
+}
