@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.formatPrice
 import com.example.ui.TruGoldUiState
+import com.example.ui.components.BusinessRegistrationCard
 import com.example.ui.components.EquityCurveChart
 import com.example.ui.components.MiniGoldBarChart
 import com.example.ui.components.MonthlyReturnsChart
@@ -500,6 +501,10 @@ fun PerformanceScreen(
                     color = TextDim,
                 )
             }
+        }
+
+        item {
+            BusinessRegistrationCard()
         }
 
         item {

@@ -104,4 +104,15 @@ class TruGoldLogicTest {
         assertEquals("low_price", pricing.credits)
         assertEquals("small_fee_per_use", pricing.dataUsage)
     }
+
+    @Test
+    fun `business registration matches certificate public fields`() {
+        val reg = com.example.data.BusinessRegistration()
+        assertEquals("BEZZLE BEZZLE ENT.", reg.businessName)
+        assertEquals("15945/2026", reg.registrationNumber)
+        assertEquals("Joel Samuel Oakley", reg.proprietor)
+        assertEquals("October 23, 2026", reg.registeredDate)
+        assertEquals("October 24, 2029", reg.expiresDate)
+        assertEquals("https://www.orcjamaica.com", reg.verifyUrl)
+    }
 }

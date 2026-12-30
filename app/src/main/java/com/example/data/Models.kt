@@ -202,6 +202,23 @@ data class PricingPolicy(
     val dataUsage: String = "small_fee_per_use",
 )
 
+// Public business registration details only; sensitive IDs (TRN, NIS#) are intentionally excluded.
+data class BusinessRegistration(
+    val businessName: String = "BEZZLE BEZZLE ENT.",
+    val registrationNumber: String = "15945/2026",
+    val proprietor: String = "Joel Samuel Oakley",
+    val businessActivity: String = "Production, Endorsement, Entertainment & Online Sale of General Merchandise",
+    val natureCodes: String = "52512 (Retail Sale via Internet) • 92499 (Other Recreational Activities)",
+    val principalAddress: String = "Spring Pass, Spring Pass District, Yallahs P.O., Saint Thomas",
+    val registeredDate: String = "October 23, 2026",
+    val datedDate: String = "October 27, 2026",
+    val expiresDate: String = "October 24, 2029",
+    val authority: String = "Companies Office of Jamaica",
+    val actName: String = "Registration of Business Names Act",
+    val complianceStatus: String = "NHT Applied • HEART Applied",
+    val verifyUrl: String = "https://www.orcjamaica.com",
+)
+
 data class PaymentRules(
     val everybodyGetPaid: Boolean = true,
     val neverStopPeopleMoney: Boolean = true,
