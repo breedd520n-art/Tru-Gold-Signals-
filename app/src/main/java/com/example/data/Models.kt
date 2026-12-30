@@ -228,6 +228,45 @@ data class PaymentRules(
     val payoutMode: String = "automatic",
 )
 
+// Private creator/admin settings — only displayed inside the PIN-locked Creator Dashboard.
+data class Web3EngagementConfig(
+    val enabled: Boolean = true,
+    val userPoolPercent: Int = 20,
+    val poolEndpointUrl: String = "",
+    val rewardWeightsNote: String = "Signals read • Session time • Referrals",
+)
+
+data class AdSensePrepConfig(
+    val enabled: Boolean = false,
+    val adSensePublisherId: String = "",
+    val adMobAppId: String = "",
+    val includeInRevenueSplit: Boolean = true,
+)
+
+data class CreatorSettings(
+    val pinSalt: String = "",
+    val pinHash: String = "",
+    val web3: Web3EngagementConfig = Web3EngagementConfig(),
+    val adSense: AdSensePrepConfig = AdSensePrepConfig(),
+) {
+    val isPinConfigured: Boolean get() = pinSalt.isNotBlank() && pinHash.isNotBlank()
+}
+
+data class RevenueSplitBreakdown(
+    val grossRevenue: Double,
+    val userPoolPercent: Int = 20,
+    val andreneOwnerPercent: Int = 40,
+    val bishmeezyOwnerPercent: Int = 60,
+) {
+    val safeGross: Double get() = grossRevenue.coerceAtLeast(0.0)
+    val safeUserPoolPct: Int get() = userPoolPercent.coerceIn(0, 50)
+    val ownersPoolPercent: Int get() = 100 - safeUserPoolPct
+    val userPoolAmount: Double get() = safeGross * (safeUserPoolPct / 100.0)
+    val ownersPoolAmount: Double get() = safeGross * (ownersPoolPercent / 100.0)
+    val andreneAmount: Double get() = ownersPoolAmount * (andreneOwnerPercent / 100.0)
+    val bishmeezyAmount: Double get() = ownersPoolAmount * (bishmeezyOwnerPercent / 100.0)
+}
+
 data class IntegrationConfig(
     val telegramToken: String = "",
     val telegramChatId: String = "",
@@ -243,6 +282,7 @@ data class IntegrationConfig(
     val bishmeezyPayoutAccountId: String = "",
     val paymentRules: PaymentRules = PaymentRules(),
     val pricingPolicy: PricingPolicy = PricingPolicy(),
+    val creatorSettings: CreatorSettings = CreatorSettings(),
 ) {
     val activeGateway: PaymentGateway
         get() = PaymentGateway.entries.firstOrNull { it.key == payoutProvider } ?: PaymentGateway.STRIPE

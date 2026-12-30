@@ -77,6 +77,7 @@ import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.MarketsScreen
 import com.example.ui.screens.PerformanceScreen
 import com.example.ui.screens.ScannerScreen
+import com.example.ui.screens.CreatorDashboardScreen
 import com.example.ui.screens.SignalsScreen
 import com.example.ui.theme.BuyGreen
 import com.example.ui.theme.GoldBorderCard
@@ -124,7 +125,12 @@ fun TruGoldApp(viewModel: TruGoldViewModel = viewModel()) {
 
     if (state.currentDestination != AppDestination.DASHBOARD) {
         BackHandler {
-            viewModel.selectDestination(AppDestination.DASHBOARD)
+            val target = if (state.currentDestination == AppDestination.CREATOR) {
+                AppDestination.PERFORMANCE
+            } else {
+                AppDestination.DASHBOARD
+            }
+            viewModel.selectDestination(target)
         }
     }
 
@@ -254,8 +260,17 @@ fun TruGoldApp(viewModel: TruGoldViewModel = viewModel()) {
                             onSelectGateway = viewModel::selectPaymentGateway,
                             onSelectCryptoCoin = viewModel::selectCryptoCoin,
                             onSelectCryptoNetwork = viewModel::selectCryptoNetwork,
+                            onOpenCreatorDashboard = { viewModel.selectDestination(AppDestination.CREATOR) },
                         )
                         AppDestination.ALERTS -> AlertsScreen(state = state)
+                        AppDestination.CREATOR -> CreatorDashboardScreen(
+                            state = state,
+                            onSetupPin = viewModel::setupCreatorPin,
+                            onUnlock = viewModel::unlockCreatorDashboard,
+                            onLock = viewModel::lockCreatorDashboard,
+                            onSaveCreatorConfig = viewModel::saveCreatorSettings,
+                            onBack = { viewModel.selectDestination(AppDestination.PERFORMANCE) },
+                        )
                     }
                 }
             }

@@ -54,6 +54,7 @@ enum class AppDestination(val route: String) {
     MARKETS("markets"),
     PERFORMANCE("performance"),
     ALERTS("alerts"),
+    CREATOR("creator"),
 }
 
 data class CalculatorState(
@@ -121,6 +122,8 @@ data class TruGoldUiState(
     val showIntegrationsSheet: Boolean = false,
     val showCreateSignalSheet: Boolean = false,
     val selectedSignalForDetail: TradingSignal? = null,
+    val isCreatorUnlocked: Boolean = false,
+    val creatorPinError: String? = null,
 ) {
     val filteredSignals: List<TradingSignal>
         get() {
@@ -304,7 +307,14 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun selectDestination(destination: AppDestination) {
-        _uiState.update { it.copy(currentDestination = destination) }
+        _uiState.update { state ->
+            val leavingCreator = state.currentDestination == AppDestination.CREATOR && destination != AppDestination.CREATOR
+            state.copy(
+                currentDestination = destination,
+                isCreatorUnlocked = if (leavingCreator) false else state.isCreatorUnlocked,
+                creatorPinError = if (leavingCreator) null else state.creatorPinError,
+            )
+        }
     }
 
     fun selectTimeframe(timeframe: Timeframe) {
@@ -570,6 +580,59 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             configStore.saveConfig(updated)
             _messages.tryEmit("Wallet set to ${coin.symbol} • $validNetwork.")
+        }
+    }
+
+    fun setupCreatorPin(pin: String) {
+        if (!com.example.data.CreatorPinSecurity.isValidPin(pin)) {
+            _uiState.update { it.copy(creatorPinError = "Enter 4 to 6 digits.") }
+            return
+        }
+        val salt = com.example.data.CreatorPinSecurity.generateSaltHex()
+        val hash = com.example.data.CreatorPinSecurity.hashPin(pin, salt)
+        val current = _uiState.value.integrationConfig
+        val updated = current.copy(
+            creatorSettings = current.creatorSettings.copy(pinSalt = salt, pinHash = hash)
+        )
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _uiState.update { it.copy(isCreatorUnlocked = true, creatorPinError = null) }
+            _messages.tryEmit("Creator PIN saved and dashboard unlocked.")
+        }
+    }
+
+    fun unlockCreatorDashboard(pin: String) {
+        val creator = _uiState.value.integrationConfig.creatorSettings
+        if (com.example.data.CreatorPinSecurity.verifyPin(pin, creator.pinSalt, creator.pinHash)) {
+            _uiState.update { it.copy(isCreatorUnlocked = true, creatorPinError = null) }
+        } else {
+            _uiState.update { it.copy(creatorPinError = "Incorrect PIN. Try again.") }
+        }
+    }
+
+    fun lockCreatorDashboard() {
+        _uiState.update { it.copy(isCreatorUnlocked = false, creatorPinError = null) }
+        _messages.tryEmit("Creator Dashboard locked.")
+    }
+
+    fun saveCreatorSettings(
+        web3: com.example.data.Web3EngagementConfig,
+        adSense: com.example.data.AdSensePrepConfig,
+        andreneId: String,
+        bishmeezyId: String,
+    ) {
+        val current = _uiState.value.integrationConfig
+        val updated = current.copy(
+            andrenePayoutAccountId = andreneId.trim(),
+            bishmeezyPayoutAccountId = bishmeezyId.trim(),
+            creatorSettings = current.creatorSettings.copy(
+                web3 = web3,
+                adSense = adSense,
+            ),
+        )
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("Creator Dashboard settings saved privately.")
         }
     }
 

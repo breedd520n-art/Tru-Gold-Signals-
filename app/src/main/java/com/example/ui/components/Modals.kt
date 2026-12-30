@@ -381,6 +381,7 @@ fun IntegrationsSheet(
                             selectedCryptoNetwork = selectedNetwork,
                             andrenePayoutAccountId = currentConfig.andrenePayoutAccountId,
                             bishmeezyPayoutAccountId = currentConfig.bishmeezyPayoutAccountId,
+                            creatorSettings = currentConfig.creatorSettings,
                         )
                     )
                 },

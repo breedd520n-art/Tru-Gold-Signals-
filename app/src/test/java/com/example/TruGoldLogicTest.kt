@@ -115,4 +115,27 @@ class TruGoldLogicTest {
         assertEquals("October 24, 2029", reg.expiresDate)
         assertEquals("https://www.orcjamaica.com", reg.verifyUrl)
     }
+
+    @Test
+    fun `revenue split divides gross earnings across user pool and 40-60 owners`() {
+        val breakdown = com.example.data.RevenueSplitBreakdown(
+            grossRevenue = 1250.0,
+            userPoolPercent = 20,
+            andreneOwnerPercent = 40,
+            bishmeezyOwnerPercent = 60,
+        )
+        assertEquals(250.0, breakdown.userPoolAmount, 0.001)
+        assertEquals(1000.0, breakdown.ownersPoolAmount, 0.001)
+        assertEquals(400.0, breakdown.andreneAmount, 0.001)
+        assertEquals(600.0, breakdown.bishmeezyAmount, 0.001)
+    }
+
+    @Test
+    fun `creator pin hashing verifies matching pin and rejects wrong pin`() {
+        val salt = com.example.data.CreatorPinSecurity.generateSaltHex()
+        val hash = com.example.data.CreatorPinSecurity.hashPin("4829", salt)
+        assertTrue(com.example.data.CreatorPinSecurity.verifyPin("4829", salt, hash))
+        assertEquals(false, com.example.data.CreatorPinSecurity.verifyPin("1111", salt, hash))
+        assertEquals(false, com.example.data.CreatorPinSecurity.isValidPin("12"))
+    }
 }

@@ -74,6 +74,7 @@ fun PerformanceScreen(
     onSelectGateway: (PaymentGateway) -> Unit = {},
     onSelectCryptoCoin: (CryptoCoin) -> Unit = {},
     onSelectCryptoNetwork: (String) -> Unit = {},
+    onOpenCreatorDashboard: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val stats = state.performanceStats
@@ -505,6 +506,46 @@ fun PerformanceScreen(
 
         item {
             BusinessRegistrationCard()
+        }
+
+        item {
+            TerminalCard(borderColor = GoldBorderGlow.copy(alpha = 0.55f)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onOpenCreatorDashboard)
+                        .padding(vertical = 8.dp)
+                        .testTag("open_creator_dashboard_button"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Creator Dashboard (Private)",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = GoldHighlight,
+                        )
+                        Text(
+                            text = "PIN-locked owner access • Web3 pool • AdSense prep",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextDim,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(GoldPrimary)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = "OPEN",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = ObsidianBlack,
+                        )
+                    }
+                }
+            }
         }
 
         item {

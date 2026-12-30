@@ -3,13 +3,18 @@ package com.example.data.local
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.AdSensePrepConfig
+import com.example.data.CreatorSettings
 import com.example.data.CryptoCoin
 import com.example.data.IntegrationConfig
 import com.example.data.PaymentGateway
 import com.example.data.PaymentRules
+import com.example.data.Web3EngagementConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -31,6 +36,17 @@ class ConfigStore(private val context: Context) {
         val CRYPTO_NETWORK = stringPreferencesKey("selected_crypto_network")
         val ANDRENE_PAYOUT_ID = stringPreferencesKey("andrene_payout_account_id")
         val BISHMEEZY_PAYOUT_ID = stringPreferencesKey("bishmeezy_payout_account_id")
+
+        // Private Creator Dashboard keys
+        val CREATOR_PIN_SALT = stringPreferencesKey("creator_pin_salt")
+        val CREATOR_PIN_HASH = stringPreferencesKey("creator_pin_hash")
+        val WEB3_ENABLED = booleanPreferencesKey("web3_engagement_enabled")
+        val WEB3_USER_POOL_PCT = intPreferencesKey("web3_user_pool_percent")
+        val WEB3_POOL_URL = stringPreferencesKey("web3_pool_endpoint_url")
+        val ADSENSE_ENABLED = booleanPreferencesKey("adsense_prep_enabled")
+        val ADSENSE_PUB_ID = stringPreferencesKey("adsense_publisher_id")
+        val ADMOB_APP_ID = stringPreferencesKey("admob_app_id")
+        val ADSENSE_INCLUDE_SPLIT = booleanPreferencesKey("adsense_include_in_split")
     }
 
     val configFlow: Flow<IntegrationConfig> = context.integrationDataStore.data.map { prefs ->
@@ -44,6 +60,8 @@ class ConfigStore(private val context: Context) {
         val normalizedNetwork = coin.networks
             .firstOrNull { it.equals(rawNetwork, ignoreCase = true) }
             ?: coin.networks.first()
+
+        val web3PoolPct = (prefs[Keys.WEB3_USER_POOL_PCT] ?: 20).coerceIn(0, 50)
 
         IntegrationConfig(
             telegramToken = prefs[Keys.TELEGRAM_TOKEN].orEmpty(),
@@ -59,6 +77,21 @@ class ConfigStore(private val context: Context) {
             andrenePayoutAccountId = prefs[Keys.ANDRENE_PAYOUT_ID].orEmpty(),
             bishmeezyPayoutAccountId = prefs[Keys.BISHMEEZY_PAYOUT_ID].orEmpty(),
             paymentRules = PaymentRules(),
+            creatorSettings = CreatorSettings(
+                pinSalt = prefs[Keys.CREATOR_PIN_SALT].orEmpty(),
+                pinHash = prefs[Keys.CREATOR_PIN_HASH].orEmpty(),
+                web3 = Web3EngagementConfig(
+                    enabled = prefs[Keys.WEB3_ENABLED] ?: true,
+                    userPoolPercent = web3PoolPct,
+                    poolEndpointUrl = prefs[Keys.WEB3_POOL_URL].orEmpty(),
+                ),
+                adSense = AdSensePrepConfig(
+                    enabled = prefs[Keys.ADSENSE_ENABLED] ?: false,
+                    adSensePublisherId = prefs[Keys.ADSENSE_PUB_ID].orEmpty(),
+                    adMobAppId = prefs[Keys.ADMOB_APP_ID].orEmpty(),
+                    includeInRevenueSplit = prefs[Keys.ADSENSE_INCLUDE_SPLIT] ?: true,
+                ),
+            ),
         )
     }
 
@@ -67,6 +100,7 @@ class ConfigStore(private val context: Context) {
         val validNetwork = validCoin.networks
             .firstOrNull { it.equals(config.selectedCryptoNetwork, ignoreCase = true) }
             ?: validCoin.networks.first()
+        val creator = config.creatorSettings
 
         context.integrationDataStore.edit { prefs ->
             prefs[Keys.TELEGRAM_TOKEN] = config.telegramToken.trim()
@@ -81,6 +115,15 @@ class ConfigStore(private val context: Context) {
             prefs[Keys.CRYPTO_NETWORK] = validNetwork
             prefs[Keys.ANDRENE_PAYOUT_ID] = config.andrenePayoutAccountId.trim()
             prefs[Keys.BISHMEEZY_PAYOUT_ID] = config.bishmeezyPayoutAccountId.trim()
+            prefs[Keys.CREATOR_PIN_SALT] = creator.pinSalt
+            prefs[Keys.CREATOR_PIN_HASH] = creator.pinHash
+            prefs[Keys.WEB3_ENABLED] = creator.web3.enabled
+            prefs[Keys.WEB3_USER_POOL_PCT] = creator.web3.userPoolPercent.coerceIn(0, 50)
+            prefs[Keys.WEB3_POOL_URL] = creator.web3.poolEndpointUrl.trim()
+            prefs[Keys.ADSENSE_ENABLED] = creator.adSense.enabled
+            prefs[Keys.ADSENSE_PUB_ID] = creator.adSense.adSensePublisherId.trim()
+            prefs[Keys.ADMOB_APP_ID] = creator.adSense.adMobAppId.trim()
+            prefs[Keys.ADSENSE_INCLUDE_SPLIT] = creator.adSense.includeInRevenueSplit
         }
     }
 }
