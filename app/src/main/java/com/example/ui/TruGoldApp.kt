@@ -236,6 +236,23 @@ fun TruGoldApp(viewModel: TruGoldViewModel = viewModel()) {
                             onNavigateToMarkets = { viewModel.selectDestination(AppDestination.MARKETS) },
                             onNavigateToPerformance = { viewModel.selectDestination(AppDestination.PERFORMANCE) },
                             onSelectWalletCoinAndNetwork = viewModel::selectCryptoCoinAndNetwork,
+                            onBuyCredits = viewModel::buyCredits,
+                            onSubscribePlan = viewModel::subscribePlan,
+                            onEarnTraffic = viewModel::earnTrafficView,
+                            onCopyReferralCode = { code ->
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("Referral Code", code))
+                                viewModel.notifyReferralCopied(code)
+                            },
+                            onRequestWithdraw = viewModel::requestAppEarningsWithdraw,
+                            onGetQuickSignal = viewModel::generateQuickSignal,
+                            onAnalyzeMarket = viewModel::analyzeCurrentMarket,
+                            onLoginProfile = viewModel::loginProfile,
+                            onOpenAdminPanel = { viewModel.selectDestination(AppDestination.CREATOR) },
+                            onSelectQuickPayment = viewModel::selectQuickPayment,
+                            onJoinLiveRoom = viewModel::joinLiveRoom,
+                            onSendChatMessage = viewModel::sendCommunityMessage,
+                            onInstallApp = viewModel::notifyInstallInfo,
                         )
                         AppDestination.SIGNALS -> SignalsScreen(
                             state = state,
@@ -261,6 +278,8 @@ fun TruGoldApp(viewModel: TruGoldViewModel = viewModel()) {
                             onSelectCryptoCoin = viewModel::selectCryptoCoin,
                             onSelectCryptoNetwork = viewModel::selectCryptoNetwork,
                             onOpenCreatorDashboard = { viewModel.selectDestination(AppDestination.CREATOR) },
+                            onSaveBrokerConnect = viewModel::saveBrokerConnect,
+                            onDisconnectBroker = viewModel::disconnectBroker,
                         )
                         AppDestination.ALERTS -> AlertsScreen(state = state)
                         AppDestination.CREATOR -> CreatorDashboardScreen(

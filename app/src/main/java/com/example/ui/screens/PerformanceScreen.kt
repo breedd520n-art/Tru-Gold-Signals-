@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.formatPrice
 import com.example.ui.TruGoldUiState
+import com.example.ui.components.BrokerConnectCard
 import com.example.ui.components.BusinessRegistrationCard
 import com.example.ui.components.EquityCurveChart
 import com.example.ui.components.MiniGoldBarChart
@@ -75,6 +76,8 @@ fun PerformanceScreen(
     onSelectCryptoCoin: (CryptoCoin) -> Unit = {},
     onSelectCryptoNetwork: (String) -> Unit = {},
     onOpenCreatorDashboard: () -> Unit = {},
+    onSaveBrokerConnect: (broker: String, login: String, password: String, server: String, executeSignal: Boolean) -> Unit = { _, _, _, _, _ -> },
+    onDisconnectBroker: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val stats = state.performanceStats
@@ -226,6 +229,16 @@ fun PerformanceScreen(
                     CalcResult("TP PROFIT", "+$${formatPrice(calc.potentialProfit)}", BuyGreen)
                 }
             }
+        }
+
+        item {
+            BrokerConnectCard(
+                config = state.integrationConfig.brokerConnect,
+                mt5BridgeUrl = state.integrationConfig.mt5OptionUrl,
+                isPasswordReadyInSession = state.isMt5PasswordReadyInSession,
+                onSaveAndConnect = onSaveBrokerConnect,
+                onDisconnect = onDisconnectBroker,
+            )
         }
 
         item {

@@ -382,6 +382,8 @@ fun IntegrationsSheet(
                             andrenePayoutAccountId = currentConfig.andrenePayoutAccountId,
                             bishmeezyPayoutAccountId = currentConfig.bishmeezyPayoutAccountId,
                             creatorSettings = currentConfig.creatorSettings,
+                            brokerConnect = currentConfig.brokerConnect,
+                            rewardsAccount = currentConfig.rewardsAccount,
                         )
                     )
                 },

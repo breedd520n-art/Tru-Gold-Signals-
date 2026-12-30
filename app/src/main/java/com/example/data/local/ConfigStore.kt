@@ -9,11 +9,13 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.AdSensePrepConfig
+import com.example.data.BrokerConnectConfig
 import com.example.data.CreatorSettings
 import com.example.data.CryptoCoin
 import com.example.data.IntegrationConfig
 import com.example.data.PaymentGateway
 import com.example.data.PaymentRules
+import com.example.data.RewardsAccountState
 import com.example.data.Web3EngagementConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -47,6 +49,18 @@ class ConfigStore(private val context: Context) {
         val ADSENSE_PUB_ID = stringPreferencesKey("adsense_publisher_id")
         val ADMOB_APP_ID = stringPreferencesKey("admob_app_id")
         val ADSENSE_INCLUDE_SPLIT = booleanPreferencesKey("adsense_include_in_split")
+
+        // MT5 Broker Connect metadata (mt5_password is NEVER stored on disk)
+        val MT5_BROKER = stringPreferencesKey("mt5_broker")
+        val MT5_LOGIN = stringPreferencesKey("mt5_login")
+        val MT5_SERVER = stringPreferencesKey("mt5_server")
+        val MT5_EXECUTE_SIGNAL = booleanPreferencesKey("mt5_execute_signal")
+
+        // Credits, Subscription, Traffic Earnings & App Wallet
+        val REWARDS_CREDITS = intPreferencesKey("rewards_credits")
+        val REWARDS_PLAN = stringPreferencesKey("rewards_subscription_plan")
+        val REWARDS_VIEWS = intPreferencesKey("rewards_traffic_views")
+        val REWARDS_WITHDRAWALS = intPreferencesKey("rewards_pending_withdrawals")
     }
 
     val configFlow: Flow<IntegrationConfig> = context.integrationDataStore.data.map { prefs ->
@@ -92,6 +106,18 @@ class ConfigStore(private val context: Context) {
                     includeInRevenueSplit = prefs[Keys.ADSENSE_INCLUDE_SPLIT] ?: true,
                 ),
             ),
+            brokerConnect = BrokerConnectConfig(
+                broker = prefs[Keys.MT5_BROKER].orEmpty(),
+                mt5Login = prefs[Keys.MT5_LOGIN].orEmpty(),
+                server = prefs[Keys.MT5_SERVER].orEmpty(),
+                executeSignal = prefs[Keys.MT5_EXECUTE_SIGNAL] ?: true,
+            ),
+            rewardsAccount = RewardsAccountState(
+                credits = prefs[Keys.REWARDS_CREDITS] ?: 100,
+                subscriptionPlan = prefs[Keys.REWARDS_PLAN].orEmpty().ifBlank { "FREE" },
+                trafficViews = prefs[Keys.REWARDS_VIEWS] ?: 0,
+                pendingWithdrawals = prefs[Keys.REWARDS_WITHDRAWALS] ?: 0,
+            ),
         )
     }
 
@@ -124,6 +150,14 @@ class ConfigStore(private val context: Context) {
             prefs[Keys.ADSENSE_PUB_ID] = creator.adSense.adSensePublisherId.trim()
             prefs[Keys.ADMOB_APP_ID] = creator.adSense.adMobAppId.trim()
             prefs[Keys.ADSENSE_INCLUDE_SPLIT] = creator.adSense.includeInRevenueSplit
+            prefs[Keys.MT5_BROKER] = config.brokerConnect.broker.trim()
+            prefs[Keys.MT5_LOGIN] = config.brokerConnect.mt5Login.trim()
+            prefs[Keys.MT5_SERVER] = config.brokerConnect.server.trim()
+            prefs[Keys.MT5_EXECUTE_SIGNAL] = config.brokerConnect.executeSignal
+            prefs[Keys.REWARDS_CREDITS] = config.rewardsAccount.credits.coerceAtLeast(0)
+            prefs[Keys.REWARDS_PLAN] = config.rewardsAccount.subscriptionPlan
+            prefs[Keys.REWARDS_VIEWS] = config.rewardsAccount.trafficViews.coerceAtLeast(0)
+            prefs[Keys.REWARDS_WITHDRAWALS] = config.rewardsAccount.pendingWithdrawals.coerceAtLeast(0)
         }
     }
 }

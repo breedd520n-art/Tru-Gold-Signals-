@@ -39,8 +39,11 @@ import com.example.data.formatPrice
 import com.example.data.formatSignedPercent
 import com.example.ui.TruGoldUiState
 import com.example.ui.components.BezzlePulseOrb
+import com.example.ui.components.CommunityHubSection
 import com.example.ui.components.CryptoWalletCard
 import com.example.ui.components.GoldCandlestickChart
+import com.example.ui.components.QuickSignalToolsSection
+import com.example.ui.components.RewardsHubSection
 import com.example.ui.theme.BuyGreen
 import com.example.ui.theme.GoldDeep
 import com.example.ui.theme.GoldHighlight
@@ -66,6 +69,19 @@ fun DashboardScreen(
     onNavigateToMarkets: () -> Unit,
     onNavigateToPerformance: () -> Unit,
     onSelectWalletCoinAndNetwork: (CryptoCoin, String) -> Unit = { _, _ -> },
+    onBuyCredits: (amount: Int, priceDollars: Int) -> Unit = { _, _ -> },
+    onSubscribePlan: (plan: String, bonusCredits: Int, priceDollars: Int) -> Unit = { _, _, _ -> },
+    onEarnTraffic: () -> Unit = {},
+    onCopyReferralCode: (String) -> Unit = {},
+    onRequestWithdraw: () -> Unit = {},
+    onGetQuickSignal: () -> Unit = {},
+    onAnalyzeMarket: () -> Unit = {},
+    onLoginProfile: (String) -> Unit = {},
+    onOpenAdminPanel: () -> Unit = {},
+    onSelectQuickPayment: (String) -> Unit = {},
+    onJoinLiveRoom: () -> Unit = {},
+    onSendChatMessage: (String) -> Unit = {},
+    onInstallApp: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -365,6 +381,47 @@ fun DashboardScreen(
                 activeCoin = state.integrationConfig.activeCryptoCoin,
                 activeNetwork = state.integrationConfig.activeCryptoNetwork,
                 onSelectCoinAndNetwork = onSelectWalletCoinAndNetwork,
+            )
+        }
+
+        // 4. Credits, Subscription, Traffic Money, Family Referral & App Earnings Wallet
+        item {
+            RewardsHubSection(
+                rewards = state.integrationConfig.rewardsAccount,
+                onBuyCredits = onBuyCredits,
+                onSubscribePlan = onSubscribePlan,
+                onEarnTraffic = onEarnTraffic,
+                onCopyReferralCode = onCopyReferralCode,
+                onRequestWithdraw = onRequestWithdraw,
+            )
+        }
+
+        // 5. Live Signals Generator, Market Analysis, Top Traders & Notifications
+        item {
+            QuickSignalToolsSection(
+                quickSignal = state.quickSignal,
+                analysis = state.marketAnalysis,
+                alerts = state.quickNotifications,
+                creditsBalance = state.integrationConfig.rewardsAccount.credits,
+                onGetSignal = onGetQuickSignal,
+                onAnalyzeMarket = onAnalyzeMarket,
+            )
+        }
+
+        // 6. Login, Payment Methods, Live Room, Community Chat & Install Info
+        item {
+            CommunityHubSection(
+                profileName = state.profileName,
+                selectedPaymentMethod = state.selectedQuickPayment,
+                liveWatchers = state.liveWatchers,
+                liveRoomJoined = state.liveRoomJoined,
+                chatMessages = state.communityChat,
+                onLogin = onLoginProfile,
+                onOpenAdminPanel = onOpenAdminPanel,
+                onSelectPayment = onSelectQuickPayment,
+                onJoinLive = onJoinLiveRoom,
+                onSendChat = onSendChatMessage,
+                onInstallApp = onInstallApp,
             )
         }
 

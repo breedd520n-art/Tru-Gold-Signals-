@@ -199,6 +199,54 @@ fun CreatorDashboardScreen(
             }
         }
 
+        // Private Admin Panel Overview (sample projections — strictly behind PIN lock)
+        item {
+            TerminalCard(borderColor = GoldBorderGlow.copy(alpha = 0.55f)) {
+                SectionHeader(
+                    title = "ADMIN PANEL • OVERVIEW",
+                    accentGold = true,
+                    trailing = {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(ObsidianElevated)
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = "SAMPLE DATA",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = TextMuted,
+                            )
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ObsidianElevated)
+                        .border(1.dp, GoldBorderSubtle, RoundedCornerShape(10.dp))
+                        .padding(12.dp)
+                        .testTag("creator_admin_overview_card"),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    SplitSummaryRow("Users", "10,482", TextPrimary)
+                    SplitSummaryRow("Total Revenue", "$24,860", GoldHighlight)
+                    SplitSummaryRow("You (60%)", "$14,916", BuyGreen)
+                    SplitSummaryRow("Andrene (40%)", "$9,944", GoldPrimary)
+                    SplitSummaryRow("Credits Sold", "482,000", TextPrimary)
+                    SplitSummaryRow("Traffic Revenue", "$3,210", BuyGreen)
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Connect your live backend to replace sample projections with real-time totals.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDim,
+                )
+            }
+        }
+
         // 1. Unified All-Revenue Earnings Split (App + Credits + AdSense -> User Pool + Owners 40/60)
         item {
             TerminalCard(borderColor = GoldBorderGlow.copy(alpha = 0.55f)) {

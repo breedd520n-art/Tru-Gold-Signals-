@@ -10,10 +10,12 @@ import com.example.data.IndicatorBias
 import com.example.data.IndicatorReading
 import com.example.data.IntegrationConfig
 import com.example.data.LiveAlert
+import com.example.data.MarketAnalysisReadout
 import com.example.data.MonthlyReturn
 import com.example.data.PerformanceStats
 import com.example.data.PivotLevel
 import com.example.data.PricePoint
+import com.example.data.QuickSignalSnapshot
 import com.example.data.SignalDirection
 import com.example.data.SignalFilter
 import com.example.data.SignalSeedData
@@ -124,6 +126,18 @@ data class TruGoldUiState(
     val selectedSignalForDetail: TradingSignal? = null,
     val isCreatorUnlocked: Boolean = false,
     val creatorPinError: String? = null,
+    val isMt5PasswordReadyInSession: Boolean = false,
+    val quickSignal: QuickSignalSnapshot? = null,
+    val marketAnalysis: MarketAnalysisReadout? = null,
+    val quickNotifications: List<String> = emptyList(),
+    val profileName: String = "Guest",
+    val selectedQuickPayment: String? = null,
+    val liveWatchers: Int = 1248,
+    val liveRoomJoined: Boolean = false,
+    val communityChat: List<Pair<String, String>> = listOf(
+        "Bishmeezy" to "Welcome family!",
+        "Andrene" to "Let's win today!",
+    ),
 ) {
     val filteredSignals: List<TradingSignal>
         get() {
@@ -636,8 +650,211 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // Kept strictly in memory for the active session — NEVER persisted to disk or logged.
+    private var sessionMt5Password: String = ""
+
+    fun saveBrokerConnect(
+        broker: String,
+        login: String,
+        password: String,
+        server: String,
+        executeSignal: Boolean,
+    ) {
+        if (broker.isBlank() || login.isBlank() || server.isBlank()) {
+            _messages.tryEmit("Enter Broker, MT5 Login, and Server.")
+            return
+        }
+        if (password.isNotBlank()) {
+            sessionMt5Password = password
+        }
+        val current = _uiState.value.integrationConfig
+        val updated = current.copy(
+            brokerConnect = com.example.data.BrokerConnectConfig(
+                broker = broker.trim(),
+                mt5Login = login.trim(),
+                server = server.trim(),
+                executeSignal = executeSignal,
+            )
+        )
+        val hasPassword = sessionMt5Password.isNotBlank()
+        val hasBridge = updated.mt5OptionUrl.startsWith("https://", ignoreCase = true)
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _uiState.update { it.copy(isMt5PasswordReadyInSession = hasPassword) }
+            val status = when {
+                hasPassword && hasBridge -> "MT5 profile saved & ready for your HTTPS bridge."
+                hasPassword -> "MT5 profile saved (session password active). Add HTTPS bridge URL in GO LIVE for live routing."
+                else -> "MT5 profile saved. Enter password for session execution."
+            }
+            _messages.tryEmit(status)
+        }
+    }
+
+    fun disconnectBroker() {
+        sessionMt5Password = ""
+        val current = _uiState.value.integrationConfig
+        val updated = current.copy(brokerConnect = com.example.data.BrokerConnectConfig())
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _uiState.update { it.copy(isMt5PasswordReadyInSession = false) }
+            _messages.tryEmit("MT5 broker details cleared from this device.")
+        }
+    }
+
+    fun buyCredits(amount: Int, priceDollars: Int) {
+        val current = _uiState.value.integrationConfig
+        val next = current.rewardsAccount.copy(credits = current.rewardsAccount.credits + amount)
+        val updated = current.copy(rewardsAccount = next)
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("+$amount Credits added ($$priceDollars demo preview).")
+        }
+    }
+
+    fun subscribePlan(plan: String, bonusCredits: Int, priceDollars: Int) {
+        val current = _uiState.value.integrationConfig
+        val next = current.rewardsAccount.copy(
+            subscriptionPlan = plan,
+            credits = current.rewardsAccount.credits + bonusCredits,
+        )
+        val updated = current.copy(rewardsAccount = next)
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("Plan set to $plan ($$priceDollars/mo preview) • +$bonusCredits Credits.")
+        }
+    }
+
+    fun earnTrafficView() {
+        val current = _uiState.value.integrationConfig
+        val next = current.rewardsAccount.copy(trafficViews = current.rewardsAccount.trafficViews + 100)
+        val updated = current.copy(rewardsAccount = next)
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("+100 views • Earned $${com.example.data.formatPrice(next.trafficEarned)}.")
+        }
+    }
+
+    fun requestAppEarningsWithdraw() {
+        val current = _uiState.value.integrationConfig
+        val earned = current.rewardsAccount.appEarningsWallet
+        if (earned <= 0.0) {
+            _messages.tryEmit("Watch & earn traffic views first before requesting a withdrawal.")
+            return
+        }
+        val next = current.rewardsAccount.copy(
+            pendingWithdrawals = current.rewardsAccount.pendingWithdrawals + 1
+        )
+        val updated = current.copy(rewardsAccount = next)
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("Withdraw request queued ($${com.example.data.formatPrice(earned)}). Connect a live provider to settle payouts.")
+        }
+    }
+
+    fun notifyReferralCopied(code: String) {
+        _messages.tryEmit("Referral code $code copied.")
+    }
+
+    fun generateQuickSignal() {
+        val state = _uiState.value
+        val credits = state.integrationConfig.rewardsAccount.credits
+        if (credits < 10) {
+            _messages.tryEmit("Need credits — top up at least 10 Credits first.")
+            return
+        }
+        val price = state.currentPrice
+        val bullish = state.priceDelta >= 0 && state.convictionScore >= 50
+        val direction = if (bullish) SignalDirection.BUY else SignalDirection.SELL
+        val tp = if (bullish) price + 15.0 else (price - 15.0).coerceAtLeast(0.01)
+        val sl = if (bullish) (price - 8.0).coerceAtLeast(0.01) else price + 8.0
+        val snapshot = QuickSignalSnapshot(
+            pair = "XAU/USD",
+            direction = direction,
+            entryPrice = price,
+            takeProfit = tp,
+            stopLoss = sl,
+            createdLabel = "Just now",
+        )
+        val alertText = "New ${direction.name} signal pon XAU/USD • Entry ${com.example.data.formatPrice(price)}"
+        val updatedConfig = state.integrationConfig.copy(
+            rewardsAccount = state.integrationConfig.rewardsAccount.copy(credits = credits - 10)
+        )
+        viewModelScope.launch {
+            configStore.saveConfig(updatedConfig)
+            _uiState.update { current ->
+                current.copy(
+                    quickSignal = snapshot,
+                    quickNotifications = listOf(alertText) + current.quickNotifications.take(9),
+                )
+            }
+            _messages.tryEmit("${direction.name} XAU/USD signal ready (-10 Credits).")
+        }
+    }
+
+    fun analyzeCurrentMarket() {
+        val state = _uiState.value
+        val lastCandle = state.candles.lastOrNull()
+        val candleBullish = if (lastCandle != null) lastCandle.close >= lastCandle.open else state.priceDelta >= 0
+        val isBullish = state.priceDelta >= 0 || (candleBullish && state.bullishMoodPercent >= 50)
+        val confidence = state.convictionScore.coerceIn(75, 95)
+        val trend = if (isBullish) {
+            "Bullish — Market a go UP"
+        } else {
+            "Bearish — Market a go DOWN"
+        }
+        val summary = "XAU/USD ${if (state.priceDelta >= 0) "+" else ""}${com.example.data.formatPrice(state.priceDelta)} • Mood ${state.bullishMoodPercent}%"
+        _uiState.update {
+            it.copy(
+                marketAnalysis = MarketAnalysisReadout(
+                    trendLabel = trend,
+                    isBullish = isBullish,
+                    confidencePercent = confidence,
+                    summary = summary,
+                )
+            )
+        }
+    }
+
+    fun loginProfile(username: String) {
+        val cleaned = username.trim()
+        if (cleaned.isEmpty()) return
+        _uiState.update { it.copy(profileName = cleaned) }
+        if (cleaned.equals("bishmeezy", ignoreCase = true) || cleaned.equals("andrene", ignoreCase = true)) {
+            _messages.tryEmit("Welcome $cleaned. Admin Panel remains PIN-protected.")
+        } else {
+            _messages.tryEmit("Welcome $cleaned.")
+        }
+    }
+
+    fun selectQuickPayment(method: String) {
+        _uiState.update { it.copy(selectedQuickPayment = method) }
+        _messages.tryEmit("Selected $method (connect a live payment provider to process real payments).")
+    }
+
+    fun joinLiveRoom() {
+        val alreadyJoined = _uiState.value.liveRoomJoined
+        if (!alreadyJoined) {
+            _uiState.update { it.copy(liveWatchers = it.liveWatchers + 1, liveRoomJoined = true) }
+        }
+        earnTrafficView()
+    }
+
+    fun sendCommunityMessage(message: String) {
+        val trimmed = message.trim()
+        if (trimmed.isEmpty()) return
+        val sender = _uiState.value.profileName.ifBlank { "Guest" }
+        _uiState.update { state ->
+            state.copy(communityChat = (state.communityChat + (sender to trimmed)).takeLast(30))
+        }
+    }
+
+    fun notifyInstallInfo() {
+        _messages.tryEmit("Export APK/AAB from the settings menu to install Tru Gold Signals on your phone.")
+    }
+
     override fun onCleared() {
         super.onCleared()
+        sessionMt5Password = ""
         activeWebSocket?.close(1000, "ViewModel cleared")
         feedJob?.cancel()
     }

@@ -267,6 +267,60 @@ data class RevenueSplitBreakdown(
     val bishmeezyAmount: Double get() = ownersPoolAmount * (bishmeezyOwnerPercent / 100.0)
 }
 
+// Non-sensitive MT5 broker metadata only; mt5_password is kept strictly in memory for the session.
+data class BrokerConnectConfig(
+    val type: String = "MT5",
+    val userOwnAccount: Boolean = true,
+    val broker: String = "",
+    val mt5Login: String = "",
+    val server: String = "",
+    val executeSignal: Boolean = true,
+    val moneyStaysWithTrader: Boolean = true,
+) {
+    val isMetadataComplete: Boolean
+        get() = broker.isNotBlank() && mt5Login.isNotBlank() && server.isNotBlank()
+}
+
+data class RewardsAccountState(
+    val credits: Int = 100,
+    val subscriptionPlan: String = "FREE",
+    val trafficViews: Int = 0,
+    val referralCode: String = "BISHMEEZY",
+    val pendingWithdrawals: Int = 0,
+) {
+    val trafficEarned: Double get() = trafficViews * 0.001
+    val appEarningsWallet: Double get() = trafficEarned
+}
+
+data class QuickSignalSnapshot(
+    val pair: String,
+    val direction: SignalDirection,
+    val entryPrice: Double,
+    val takeProfit: Double,
+    val stopLoss: Double,
+    val createdLabel: String,
+)
+
+data class MarketAnalysisReadout(
+    val trendLabel: String,
+    val isBullish: Boolean,
+    val confidencePercent: Int,
+    val summary: String,
+)
+
+data class TopTraderEntry(
+    val rank: Int,
+    val name: String,
+    val profitDisplay: String,
+    val badge: String,
+)
+
+val sampleTopTraders = listOf(
+    TopTraderEntry(1, "Bishmeezy", "+$12,450", "TOP"),
+    TopTraderEntry(2, "Andrene", "+$8,920", "PRO"),
+    TopTraderEntry(3, "TraderKing", "+$5,310", "VIP"),
+)
+
 data class IntegrationConfig(
     val telegramToken: String = "",
     val telegramChatId: String = "",
@@ -283,6 +337,8 @@ data class IntegrationConfig(
     val paymentRules: PaymentRules = PaymentRules(),
     val pricingPolicy: PricingPolicy = PricingPolicy(),
     val creatorSettings: CreatorSettings = CreatorSettings(),
+    val brokerConnect: BrokerConnectConfig = BrokerConnectConfig(),
+    val rewardsAccount: RewardsAccountState = RewardsAccountState(),
 ) {
     val activeGateway: PaymentGateway
         get() = PaymentGateway.entries.firstOrNull { it.key == payoutProvider } ?: PaymentGateway.STRIPE

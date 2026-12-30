@@ -138,4 +138,50 @@ class TruGoldLogicTest {
         assertEquals(false, com.example.data.CreatorPinSecurity.verifyPin("1111", salt, hash))
         assertEquals(false, com.example.data.CreatorPinSecurity.isValidPin("12"))
     }
+
+    @Test
+    fun `broker connect uses MT5 own account and keeps funds with trader`() {
+        val empty = com.example.data.BrokerConnectConfig()
+        assertEquals("MT5", empty.type)
+        assertTrue(empty.userOwnAccount)
+        assertTrue(empty.executeSignal)
+        assertTrue(empty.moneyStaysWithTrader)
+        assertEquals(false, empty.isMetadataComplete)
+
+        val ready = empty.copy(broker = "Exness", mt5Login = "123456", server = "Exness-MT5Real")
+        assertTrue(ready.isMetadataComplete)
+    }
+
+    @Test
+    fun `rewards account tracks credits plan referral and traffic earnings`() {
+        val initial = com.example.data.RewardsAccountState()
+        assertEquals(100, initial.credits)
+        assertEquals("FREE", initial.subscriptionPlan)
+        assertEquals(0, initial.trafficViews)
+        assertEquals("BISHMEEZY", initial.referralCode)
+        assertEquals(0.0, initial.trafficEarned, 0.0001)
+
+        val earned = initial.copy(trafficViews = 500)
+        assertEquals(0.50, earned.trafficEarned, 0.0001)
+        assertEquals(0.50, earned.appEarningsWallet, 0.0001)
+    }
+
+    @Test
+    fun `top traders sample leaderboard matches configured order`() {
+        val board = com.example.data.sampleTopTraders
+        assertEquals(3, board.size)
+        assertEquals("Bishmeezy", board[0].name)
+        assertEquals("+$12,450", board[0].profitDisplay)
+        assertEquals("Andrene", board[1].name)
+        assertEquals("+$8,920", board[1].profitDisplay)
+        assertEquals("TraderKing", board[2].name)
+        assertEquals("+$5,310", board[2].profitDisplay)
+    }
+
+    @Test
+    fun `private admin overview 60-40 split matches sample revenue projection`() {
+        val split = com.example.data.PayoutSplit(totalAmount = 24860.0, andrenePercent = 40, bishmeezyPercent = 60)
+        assertEquals(14916.0, split.bishmeezyAmount, 0.001)
+        assertEquals(9944.0, split.andreneAmount, 0.001)
+    }
 }
