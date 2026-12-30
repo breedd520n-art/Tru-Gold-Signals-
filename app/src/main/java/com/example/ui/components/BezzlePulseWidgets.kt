@@ -90,6 +90,7 @@ fun BezzleMonogram(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            if (this.size.minDimension <= 1f) return@Canvas
             val strokeOuter = Stroke(width = 1.6.dp.toPx())
             val strokeInner = Stroke(width = 1.dp.toPx())
             val goldGrad = Brush.linearGradient(listOf(GoldHighlight, GoldPrimary, GoldDeep))
@@ -172,8 +173,9 @@ fun BezzlePulseOrb(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val center = Offset(w / 2f, h / 2f)
             val maxR = size.minDimension / 2f
+            if (maxR <= 2f) return@Canvas
+            val center = Offset(w / 2f, h / 2f)
 
             // Ambient warm golden bloom behind the orb
             drawCircle(

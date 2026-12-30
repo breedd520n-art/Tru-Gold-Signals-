@@ -201,41 +201,23 @@ fun BrandTopBar(
                 }
                 Column {
                     Text(
-                        text = buildAnnotatedString {
-                            withStyle(
-                                SpanStyle(
-                                    fontFamily = PlayfairDisplayFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 20.sp,
-                                    color = GoldHighlight,
-                                )
-                            ) {
-                                append("Tru Gold Signals ")
-                            }
-                            withStyle(
-                                SpanStyle(
-                                    fontFamily = PlayfairDisplayFontFamily,
-                                    fontStyle = FontStyle.Italic,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 13.sp,
-                                    color = GoldPrimary.copy(alpha = 0.85f),
-                                )
-                            ) {
-                                append("BezzlePulse")
-                            }
-                        },
+                        text = "Tru Gold Signals",
+                        fontFamily = PlayfairDisplayFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 21.sp,
+                        color = GoldHighlight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             text = "GOLD SIGNAL INTERFACE •",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 8.5.sp,
-                                letterSpacing = 0.9.sp,
+                                fontSize = 8.sp,
+                                letterSpacing = 0.8.sp,
                             ),
                             color = TextDim,
                             maxLines = 1,
@@ -249,7 +231,7 @@ fun BrandTopBar(
                         )
                         Text(
                             text = "Live • XAU/USD",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
                             color = BuyGreen,
                             maxLines = 1,
                         )
@@ -258,35 +240,23 @@ fun BrandTopBar(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onAlertsClick,
-                    modifier = Modifier.testTag("top_alerts_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Notifications,
-                        contentDescription = "Alerts",
-                        tint = GoldPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
                 Surface(
                     onClick = onLiveBadgeClick,
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF17130D),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFF0A0805),
                     modifier = Modifier.testTag("live_market_pill"),
                 ) {
                     Row(
                         modifier = Modifier
-                            .border(1.dp, GoldBorderGlow.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                            .border(1.dp, GoldBorderGlow.copy(alpha = 0.85f), RoundedCornerShape(20.dp))
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.GraphicEq,
-                            contentDescription = null,
-                            tint = GoldHighlight,
-                            modifier = Modifier.size(13.dp),
+                        Text(
+                            text = "◉",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = GoldHighlight,
                         )
                         Text(
                             text = liveText,

@@ -1,19 +1,21 @@
 package com.example.data
 
 object SignalSeedData {
-    const val BASE_PRICE = 2384.72
-    const val BASE_DELTA = 29.61
-    const val BASE_CHANGE_PERCENT = 1.24
+    const val BASE_PRICE = 2385.47
+    const val BASE_DELTA = 30.36
+    const val BASE_CHANGE_PERCENT = 1.29
+    const val BASE_SCORE = 93
+    const val CREDIT_NAME = "Andrene Ms Brouwney Brown"
 
     val topTickers: List<TickerQuote> = listOf(
-        TickerQuote("XAU/USD", "Gold Spot", "2,384.72", 1.24, listOf(0.2f, 0.35f, 0.3f, 0.55f, 0.5f, 0.72f, 0.85f, 0.94f), "METALS"),
+        TickerQuote("XAU/USD", "Gold Spot", "2,385.47", 1.29, listOf(0.2f, 0.35f, 0.3f, 0.55f, 0.5f, 0.72f, 0.85f, 0.94f), "METALS"),
         TickerQuote("EUR/USD", "Euro / Dollar", "1.0842", 0.32, listOf(0.3f, 0.4f, 0.38f, 0.48f, 0.52f, 0.56f, 0.62f, 0.66f), "FOREX"),
         TickerQuote("BTC/USD", "Bitcoin", "67,842", 2.18, listOf(0.18f, 0.32f, 0.42f, 0.38f, 0.61f, 0.74f, 0.82f, 0.95f), "CRYPTO"),
         TickerQuote("US30", "Dow Jones", "39,412", -0.14, listOf(0.75f, 0.68f, 0.72f, 0.62f, 0.58f, 0.61f, 0.54f, 0.48f), "INDICES"),
     )
 
     val topMovers: List<TickerQuote> = listOf(
-        TickerQuote("XAU/USD", "Gold Spot", "2,384.72", 1.24, listOf(0.25f, 0.32f, 0.28f, 0.5f, 0.62f, 0.78f, 0.92f), "METALS"),
+        TickerQuote("XAU/USD", "Gold Spot", "2,385.47", 1.29, listOf(0.25f, 0.32f, 0.28f, 0.5f, 0.62f, 0.78f, 0.92f), "METALS"),
         TickerQuote("XAG/USD", "Silver Spot", "29.84", 0.97, listOf(0.28f, 0.35f, 0.44f, 0.4f, 0.58f, 0.7f, 0.76f), "METALS"),
         TickerQuote("BTC/USD", "Bitcoin", "67,842", 2.18, listOf(0.2f, 0.4f, 0.35f, 0.62f, 0.7f, 0.85f, 0.96f), "CRYPTO"),
         TickerQuote("USOIL", "WTI Crude", "78.14", -0.62, listOf(0.78f, 0.65f, 0.72f, 0.55f, 0.48f, 0.42f, 0.34f), "ENERGY"),
@@ -26,11 +28,11 @@ object SignalSeedData {
             id = "sig_xau",
             pair = "XAU/USD",
             direction = SignalDirection.BUY,
-            entryPrice = 2384.72,
+            entryPrice = 2385.47,
             takeProfit = 2412.00,
             stopLoss = 2376.00,
-            changePercent = 1.24,
-            confidence = 94,
+            changePercent = 1.29,
+            confidence = 93,
             timeframe = Timeframe.M15,
             session = "London Breakout",
             title = "BezzlePulse Buy Signal",

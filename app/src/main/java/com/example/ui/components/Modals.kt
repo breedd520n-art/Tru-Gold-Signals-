@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.FeedMode
 import com.example.data.IntegrationConfig
@@ -92,7 +93,17 @@ fun IntegrationsSheet(
     var chatId by remember(currentConfig) { mutableStateOf(currentConfig.telegramChatId) }
     var priceApi by remember(currentConfig) { mutableStateOf(currentConfig.priceApiUrl) }
     var wsUrl by remember(currentConfig) { mutableStateOf(currentConfig.websocketUrl) }
+    var bezzleTraderUrl by remember(currentConfig) { mutableStateOf(currentConfig.bezzleTraderUrl) }
+    var mt5Url by remember(currentConfig) { mutableStateOf(currentConfig.mt5OptionUrl) }
+    var masterUrl by remember(currentConfig) { mutableStateOf(currentConfig.masterSystemUrl) }
+    var andrenePayoutId by remember(currentConfig) { mutableStateOf(currentConfig.andrenePayoutAccountId) }
+    var bishmeezyPayoutId by remember(currentConfig) { mutableStateOf(currentConfig.bishmeezyPayoutAccountId) }
+    var splitSampleInput by remember { mutableStateOf("100") }
     var showToken by remember { mutableStateOf(false) }
+
+    val splitSample = splitSampleInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+    val andreneShare = splitSample * 0.40
+    val bishmeezyShare = splitSample * 0.60
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -120,7 +131,7 @@ fun IntegrationsSheet(
                         color = GoldPrimary,
                     )
                     Text(
-                        text = stringResource(R.string.integrations_subtitle),
+                        text = "Credit: Andrene Ms Brouwney Brown • Plug in external systems below.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMuted,
                     )
@@ -199,8 +210,95 @@ fun IntegrationsSheet(
                 modifier = Modifier.testTag("input_ws_url"),
             )
 
+            ConfigTextField(
+                label = "Bezzle Trader URL",
+                value = bezzleTraderUrl,
+                onValueChange = { bezzleTraderUrl = it },
+                placeholder = "https://trader.example.com",
+                keyboardType = KeyboardType.Uri,
+                modifier = Modifier.testTag("input_bezzle_trader_url"),
+            )
+
+            ConfigTextField(
+                label = "MT5 Option URL",
+                value = mt5Url,
+                onValueChange = { mt5Url = it },
+                placeholder = "https://mt5.example.com",
+                keyboardType = KeyboardType.Uri,
+                modifier = Modifier.testTag("input_mt5_url"),
+            )
+
+            ConfigTextField(
+                label = "Master System URL",
+                value = masterUrl,
+                onValueChange = { masterUrl = it },
+                placeholder = "https://master.example.com",
+                keyboardType = KeyboardType.Uri,
+                modifier = Modifier.testTag("input_master_url"),
+            )
+
+            // Revenue Share Split (Stripe Connect openings — no bank details stored in code)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ObsidianElevated)
+                    .border(1.dp, GoldBorderSubtle, RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "PAYOUT SPLIT (STRIPE CONNECT)",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                    ),
+                    color = GoldPrimary,
+                )
+                Text(
+                    text = "Bank details are entered securely in Stripe Connect only—never inside the app code.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDim,
+                )
+                ConfigTextField(
+                    label = "Andrene Ms Brouwney Brown (40%) Account ID",
+                    value = andrenePayoutId,
+                    onValueChange = { andrenePayoutId = it },
+                    placeholder = "acct_...",
+                )
+                ConfigTextField(
+                    label = "Bishmeezy (60%) Account ID",
+                    value = bishmeezyPayoutId,
+                    onValueChange = { bishmeezyPayoutId = it },
+                    placeholder = "acct_...",
+                )
+                ConfigTextField(
+                    label = "Preview Split Amount ($)",
+                    value = splitSampleInput,
+                    onValueChange = { next ->
+                        if (next.isEmpty() || next.matches(Regex("^\\d*\\.?\\d*$"))) splitSampleInput = next
+                    },
+                    keyboardType = KeyboardType.Decimal,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Andrene (40%): $${formatPrice(andreneShare)}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = GoldPrimary,
+                    )
+                    Text(
+                        text = "Bishmeezy (60%): $${formatPrice(bishmeezyShare)}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = BuyGreen,
+                    )
+                }
+            }
+
             Text(
-                text = "Leave Price API and WebSocket blank to use the built-in simulated XAU/USD demo feed. Only HTTPS / WSS endpoints are allowed.",
+                text = "Leave Price API and WebSocket blank to use the built-in demo XAU/USD feed. Only HTTPS / WSS endpoints are accepted.",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextDim,
             )
@@ -213,6 +311,12 @@ fun IntegrationsSheet(
                             telegramChatId = chatId.trim(),
                             priceApiUrl = priceApi.trim(),
                             websocketUrl = wsUrl.trim(),
+                            bezzleTraderUrl = bezzleTraderUrl.trim(),
+                            mt5OptionUrl = mt5Url.trim(),
+                            masterSystemUrl = masterUrl.trim(),
+                            payoutProvider = "stripe_connect",
+                            andrenePayoutAccountId = andrenePayoutId.trim(),
+                            bishmeezyPayoutAccountId = bishmeezyPayoutId.trim(),
                         )
                     )
                 },

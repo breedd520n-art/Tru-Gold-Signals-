@@ -173,9 +173,24 @@ data class IntegrationConfig(
     val telegramChatId: String = "",
     val priceApiUrl: String = "",
     val websocketUrl: String = "",
+    val bezzleTraderUrl: String = "",
+    val mt5OptionUrl: String = "",
+    val masterSystemUrl: String = "",
+    val payoutProvider: String = "stripe_connect",
+    val andrenePayoutAccountId: String = "",
+    val bishmeezyPayoutAccountId: String = "",
 ) {
     val isTelegramConfigured: Boolean
         get() = telegramToken.isNotBlank() && telegramChatId.isNotBlank()
+}
+
+data class PayoutSplit(
+    val totalAmount: Double,
+    val andrenePercent: Int = 40,
+    val bishmeezyPercent: Int = 60,
+) {
+    val andreneAmount: Double get() = totalAmount * (andrenePercent / 100.0)
+    val bishmeezyAmount: Double get() = totalAmount * (bishmeezyPercent / 100.0)
 }
 
 data class DispatchLog(

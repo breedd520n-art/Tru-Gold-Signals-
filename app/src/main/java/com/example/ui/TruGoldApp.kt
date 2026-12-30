@@ -153,97 +153,78 @@ fun TruGoldApp(viewModel: TruGoldViewModel = viewModel()) {
         viewModel.logSignalAction(signal, channel = "SHARE", status = "SHARED")
     }
 
-    BoxWithConstraints(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBlack),
+            .background(Color.Black),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        val useSidebar = maxWidth >= 700.dp
-
-        Row(
+        Scaffold(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxHeight()
+                .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            if (useSidebar) {
-                BezzleSidebar(
-                    currentDestination = state.currentDestination,
-                    onSelectDestination = viewModel::selectDestination,
-                    onOpenSettings = viewModel::openIntegrationsSheet,
+            containerColor = ObsidianBlack,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            topBar = {
+                BrandTopBar(
+                    feedMode = state.feedMode,
+                    tickers = state.topTickers,
+                    onLiveBadgeClick = viewModel::openIntegrationsSheet,
+                    onAlertsClick = { viewModel.selectDestination(AppDestination.ALERTS) },
+                    showInlineBrandLogo = true,
                 )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(GoldBorderSubtle),
-                )
-            }
-
-            Scaffold(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                containerColor = ObsidianBlack,
-                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                topBar = {
-                    BrandTopBar(
-                        feedMode = state.feedMode,
-                        tickers = state.topTickers,
-                        onLiveBadgeClick = viewModel::openIntegrationsSheet,
-                        onAlertsClick = { viewModel.selectDestination(AppDestination.ALERTS) },
-                        showInlineBrandLogo = !useSidebar,
+            },
+            bottomBar = {
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(Color(0xFF222222)),
                     )
-                },
-                bottomBar = {
-                    if (!useSidebar) {
-                        Column {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(GoldBorderSubtle),
-                            )
-                            NavigationBar(
-                                containerColor = ObsidianHeader,
-                                contentColor = TextMuted,
-                            ) {
-                                bottomTabs.forEach { tab ->
-                                    val selected = state.currentDestination == tab.destination
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { viewModel.selectDestination(tab.destination) },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = tab.label,
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = tab.label,
-                                                maxLines = 1,
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = GoldHighlight,
-                                            selectedTextColor = GoldHighlight,
-                                            indicatorColor = GoldContainer,
-                                            unselectedIconColor = TextDim,
-                                            unselectedTextColor = TextDim,
-                                        ),
-                                        modifier = Modifier.testTag("nav_${tab.destination.route}"),
+                    NavigationBar(
+                        containerColor = Color(0xFF080808),
+                        contentColor = TextMuted,
+                    ) {
+                        bottomTabs.forEach { tab ->
+                            val selected = state.currentDestination == tab.destination
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { viewModel.selectDestination(tab.destination) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tab.label,
                                     )
-                                }
-                            }
+                                },
+                                label = {
+                                    Text(
+                                        text = tab.label,
+                                        maxLines = 1,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = GoldHighlight,
+                                    selectedTextColor = GoldHighlight,
+                                    indicatorColor = GoldContainer,
+                                    unselectedIconColor = TextDim,
+                                    unselectedTextColor = TextDim,
+                                ),
+                                modifier = Modifier.testTag("nav_${tab.destination.route}"),
+                            )
                         }
                     }
-                },
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                ) {
-                    when (state.currentDestination) {
+                }
+            },
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                when (state.currentDestination) {
                         AppDestination.DASHBOARD -> DashboardScreen(
                             state = state,
                             onSelectTimeframe = viewModel::selectTimeframe,
@@ -284,7 +265,6 @@ fun TruGoldApp(viewModel: TruGoldViewModel = viewModel()) {
                 }
             }
         }
-    }
 
     if (state.showIntegrationsSheet) {
         IntegrationsSheet(
