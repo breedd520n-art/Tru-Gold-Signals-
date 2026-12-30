@@ -560,6 +560,19 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun selectCryptoCoinAndNetwork(coin: com.example.data.CryptoCoin, network: String) {
+        val validNetwork = coin.networks.firstOrNull { it.equals(network, ignoreCase = true) }
+            ?: coin.networks.first()
+        val updated = _uiState.value.integrationConfig.copy(
+            selectedCryptoCoin = coin.symbol,
+            selectedCryptoNetwork = validNetwork,
+        )
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("Wallet set to ${coin.symbol} • $validNetwork.")
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         activeWebSocket?.close(1000, "ViewModel cleared")

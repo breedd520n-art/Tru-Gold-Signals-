@@ -229,6 +229,7 @@ fun TruGoldApp(viewModel: TruGoldViewModel = viewModel()) {
                             onNavigateToScanner = { viewModel.selectDestination(AppDestination.SCANNER) },
                             onNavigateToMarkets = { viewModel.selectDestination(AppDestination.MARKETS) },
                             onNavigateToPerformance = { viewModel.selectDestination(AppDestination.PERFORMANCE) },
+                            onSelectWalletCoinAndNetwork = viewModel::selectCryptoCoinAndNetwork,
                         )
                         AppDestination.SIGNALS -> SignalsScreen(
                             state = state,

@@ -75,12 +75,18 @@ class TruGoldLogicTest {
 
     @Test
     fun `supported crypto coins and networks match configuration`() {
+        assertEquals("Bitcoin", com.example.data.CryptoCoin.BTC.displayName)
         assertEquals(listOf("bitcoin"), com.example.data.CryptoCoin.BTC.networks)
+        assertEquals("Tether", com.example.data.CryptoCoin.USDT.displayName)
         assertEquals(listOf("TRC20", "ERC20", "BEP20", "SOL"), com.example.data.CryptoCoin.USDT.networks)
+        assertEquals("Tron", com.example.data.CryptoCoin.TRX.displayName)
         assertEquals(listOf("TRON"), com.example.data.CryptoCoin.TRX.networks)
         assertEquals("TRC20 network", com.example.data.CryptoCoin.TRX.note)
+        assertEquals("Ethereum", com.example.data.CryptoCoin.ETH.displayName)
         assertEquals(listOf("ERC20"), com.example.data.CryptoCoin.ETH.networks)
+        assertEquals("Solana", com.example.data.CryptoCoin.SOL.displayName)
         assertEquals(listOf("solana"), com.example.data.CryptoCoin.SOL.networks)
+        assertEquals("BNB", com.example.data.CryptoCoin.BNB.displayName)
         assertEquals(listOf("BEP20"), com.example.data.CryptoCoin.BNB.networks)
 
         val mismatched = com.example.data.IntegrationConfig(

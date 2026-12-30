@@ -178,15 +178,16 @@ enum class PaymentGateway(val key: String, val label: String) {
 
 enum class CryptoCoin(
     val symbol: String,
+    val displayName: String,
     val networks: List<String>,
     val note: String = "",
 ) {
-    BTC("BTC", listOf("bitcoin")),
-    USDT("USDT", listOf("TRC20", "ERC20", "BEP20", "SOL")),
-    TRX("TRX", listOf("TRON"), note = "TRC20 network"),
-    ETH("ETH", listOf("ERC20")),
-    SOL("SOL", listOf("solana")),
-    BNB("BNB", listOf("BEP20"));
+    BTC("BTC", "Bitcoin", listOf("bitcoin")),
+    USDT("USDT", "Tether", listOf("TRC20", "ERC20", "BEP20", "SOL")),
+    TRX("TRX", "Tron", listOf("TRON"), note = "TRC20 network"),
+    ETH("ETH", "Ethereum", listOf("ERC20")),
+    SOL("SOL", "Solana", listOf("solana")),
+    BNB("BNB", "BNB", listOf("BEP20"));
 
     companion object {
         fun fromSymbol(raw: String): CryptoCoin =

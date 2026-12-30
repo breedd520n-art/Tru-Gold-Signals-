@@ -32,12 +32,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.CryptoCoin
 import com.example.data.Timeframe
 import com.example.data.TradingSignal
 import com.example.data.formatPrice
 import com.example.data.formatSignedPercent
 import com.example.ui.TruGoldUiState
 import com.example.ui.components.BezzlePulseOrb
+import com.example.ui.components.CryptoWalletCard
 import com.example.ui.components.GoldCandlestickChart
 import com.example.ui.theme.BuyGreen
 import com.example.ui.theme.GoldDeep
@@ -63,6 +65,7 @@ fun DashboardScreen(
     onNavigateToScanner: () -> Unit,
     onNavigateToMarkets: () -> Unit,
     onNavigateToPerformance: () -> Unit,
+    onSelectWalletCoinAndNetwork: (CryptoCoin, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -353,6 +356,16 @@ fun DashboardScreen(
                     height = 220.dp,
                 )
             }
+        }
+
+        // 3. Crypto Wallet Card (Deposit / Withdraw across supported chains)
+        item {
+            CryptoWalletCard(
+                creditName = state.creditName,
+                activeCoin = state.integrationConfig.activeCryptoCoin,
+                activeNetwork = state.integrationConfig.activeCryptoNetwork,
+                onSelectCoinAndNetwork = onSelectWalletCoinAndNetwork,
+            )
         }
 
         item { Spacer(modifier = Modifier.height(10.dp)) }
