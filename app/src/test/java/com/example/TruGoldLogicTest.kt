@@ -95,4 +95,13 @@ class TruGoldLogicTest {
         )
         assertEquals("bitcoin", mismatched.activeCryptoNetwork)
     }
+
+    @Test
+    fun `pricing policy uses low price credits and small fee per use`() {
+        val pricing = com.example.data.PricingPolicy()
+        assertTrue(pricing.reasonable)
+        assertEquals(false, pricing.expensive)
+        assertEquals("low_price", pricing.credits)
+        assertEquals("small_fee_per_use", pricing.dataUsage)
+    }
 }

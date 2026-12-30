@@ -425,6 +425,84 @@ fun PerformanceScreen(
         }
 
         item {
+            val pricing = state.integrationConfig.pricingPolicy
+            TerminalCard(borderColor = GoldBorderGlow.copy(alpha = 0.5f)) {
+                SectionHeader(
+                    title = "PRICING",
+                    accentGold = true,
+                    trailing = {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(BuyGreenBg)
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = "LOW PRICE",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = BuyGreen,
+                            )
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Simple pay-as-you-go pricing — no expensive plans.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDim,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ObsidianElevated)
+                        .border(1.dp, SignalBorder, RoundedCornerShape(10.dp))
+                        .padding(10.dp)
+                        .testTag("pricing_policy_card"),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    PaymentRuleRow("Reasonable pricing", pricing.reasonable)
+                    PaymentRuleRow("No expensive fees", !pricing.expensive)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Credits", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+                        Text(
+                            text = if (pricing.credits == "low_price") "Low price" else pricing.credits,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = GoldHighlight,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Data usage", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+                        Text(
+                            text = if (pricing.dataUsage == "small_fee_per_use") {
+                                "Small fee per use"
+                            } else {
+                                pricing.dataUsage
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = GoldHighlight,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Final rates and billing apply once your live payment provider is connected.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDim,
+                )
+            }
+        }
+
+        item {
             TerminalCard(borderColor = GoldBorderCard) {
                 SectionHeader(
                     title = stringResource(R.string.dispatch_history_title).uppercase(Locale.US),

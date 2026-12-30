@@ -195,6 +195,13 @@ enum class CryptoCoin(
     }
 }
 
+data class PricingPolicy(
+    val reasonable: Boolean = true,
+    val expensive: Boolean = false,
+    val credits: String = "low_price",
+    val dataUsage: String = "small_fee_per_use",
+)
+
 data class PaymentRules(
     val everybodyGetPaid: Boolean = true,
     val neverStopPeopleMoney: Boolean = true,
@@ -218,6 +225,7 @@ data class IntegrationConfig(
     val andrenePayoutAccountId: String = "",
     val bishmeezyPayoutAccountId: String = "",
     val paymentRules: PaymentRules = PaymentRules(),
+    val pricingPolicy: PricingPolicy = PricingPolicy(),
 ) {
     val activeGateway: PaymentGateway
         get() = PaymentGateway.entries.firstOrNull { it.key == payoutProvider } ?: PaymentGateway.STRIPE
