@@ -15,6 +15,7 @@ import com.example.data.CreatorSettings
 import com.example.data.CryptoCoin
 import com.example.data.IntegrationConfig
 import com.example.data.OrovaGoldVaultState
+import com.example.data.OwnerBankPayoutDetails
 import com.example.data.PaymentGateway
 import com.example.data.PaymentRules
 import com.example.data.RewardsAccountState
@@ -70,6 +71,14 @@ class ConfigStore(private val context: Context) {
         val OROVA_CARD_USD = doublePreferencesKey("orova_card_ready_usd")
         val OROVA_DOMAIN_URL = stringPreferencesKey("orova_domain_url")
         val OROVA_API_BASE_URL = stringPreferencesKey("orova_api_base_url")
+
+        // Andrene 40% Bank Transfer payout details (stored privately on-device only)
+        val ANDRENE_BANK_NAME = stringPreferencesKey("andrene_bank_name")
+        val ANDRENE_BANK_HOLDER = stringPreferencesKey("andrene_bank_holder")
+        val ANDRENE_BANK_ACCOUNT = stringPreferencesKey("andrene_bank_account")
+        val ANDRENE_BANK_TYPE = stringPreferencesKey("andrene_bank_type")
+        val ANDRENE_BANK_BRANCH = stringPreferencesKey("andrene_bank_branch")
+        val ANDRENE_BANK_SWIFT = stringPreferencesKey("andrene_bank_swift")
     }
 
     val configFlow: Flow<IntegrationConfig> = context.integrationDataStore.data.map { prefs ->
@@ -115,6 +124,14 @@ class ConfigStore(private val context: Context) {
                     adSensePublisherId = prefs[Keys.ADSENSE_PUB_ID].orEmpty(),
                     adMobAppId = prefs[Keys.ADMOB_APP_ID].orEmpty(),
                     includeInRevenueSplit = prefs[Keys.ADSENSE_INCLUDE_SPLIT] ?: true,
+                ),
+                andreneBankPayout = OwnerBankPayoutDetails(
+                    bankName = prefs[Keys.ANDRENE_BANK_NAME].orEmpty().ifBlank { "CIBC FirstCaribbean" },
+                    accountHolder = prefs[Keys.ANDRENE_BANK_HOLDER].orEmpty().ifBlank { "Andrene Brown" },
+                    accountNumber = prefs[Keys.ANDRENE_BANK_ACCOUNT].orEmpty(),
+                    accountType = prefs[Keys.ANDRENE_BANK_TYPE].orEmpty().ifBlank { "Checking" },
+                    branch = prefs[Keys.ANDRENE_BANK_BRANCH].orEmpty().ifBlank { "King Street" },
+                    swiftBic = prefs[Keys.ANDRENE_BANK_SWIFT].orEmpty().ifBlank { "FCIBJMKN" },
                 ),
             ),
             brokerConnect = BrokerConnectConfig(
@@ -168,6 +185,12 @@ class ConfigStore(private val context: Context) {
             prefs[Keys.ADSENSE_PUB_ID] = creator.adSense.adSensePublisherId.trim()
             prefs[Keys.ADMOB_APP_ID] = creator.adSense.adMobAppId.trim()
             prefs[Keys.ADSENSE_INCLUDE_SPLIT] = creator.adSense.includeInRevenueSplit
+            prefs[Keys.ANDRENE_BANK_NAME] = creator.andreneBankPayout.bankName.trim()
+            prefs[Keys.ANDRENE_BANK_HOLDER] = creator.andreneBankPayout.accountHolder.trim()
+            prefs[Keys.ANDRENE_BANK_ACCOUNT] = creator.andreneBankPayout.accountNumber.trim()
+            prefs[Keys.ANDRENE_BANK_TYPE] = creator.andreneBankPayout.accountType.trim()
+            prefs[Keys.ANDRENE_BANK_BRANCH] = creator.andreneBankPayout.branch.trim()
+            prefs[Keys.ANDRENE_BANK_SWIFT] = creator.andreneBankPayout.swiftBic.trim()
             prefs[Keys.MT5_BROKER] = config.brokerConnect.broker.trim()
             prefs[Keys.MT5_LOGIN] = config.brokerConnect.mt5Login.trim()
             prefs[Keys.MT5_SERVER] = config.brokerConnect.server.trim()

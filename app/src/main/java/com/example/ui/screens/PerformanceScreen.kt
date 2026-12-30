@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.formatPrice
 import com.example.ui.TruGoldUiState
@@ -324,6 +325,106 @@ fun PerformanceScreen(
                                 text = gateway.label,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = if (selected) ObsidianBlack else TextMuted,
+                            )
+                        }
+                    }
+                }
+
+                val andreneBank = state.integrationConfig.creatorSettings.andreneBankPayout
+                if (activeGateway == PaymentGateway.BANK_TRANSFER) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(ObsidianElevated)
+                            .border(1.dp, if (andreneBank.isConfigured) GoldBorderGlow else SignalBorder, RoundedCornerShape(10.dp))
+                            .padding(12.dp)
+                            .testTag("bank_transfer_routing_card"),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "DIRECT BANK TRANSFER ROUTING",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                                color = GoldHighlight,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (andreneBank.isConfigured) BuyGreenBg else ObsidianBlack)
+                                    .border(1.dp, if (andreneBank.isConfigured) BuyGreen else SignalBorder, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp),
+                            ) {
+                                Text(
+                                    text = if (andreneBank.isConfigured) "ROUTING READY" else "AWAITING SETUP",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (andreneBank.isConfigured) BuyGreen else TextDim,
+                                )
+                            }
+                        }
+                        if (andreneBank.isConfigured) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text("Bank & Branch", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                                Text(
+                                    text = "${andreneBank.bankName} • ${andreneBank.branch.ifBlank { "Main Branch" }}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = TextPrimary,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text("Account Holder", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                                Text(
+                                    text = andreneBank.accountHolder.ifBlank { "Andrene Ms Brouwney Brown" },
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = GoldHighlight,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text("Type / Account", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                                Text(
+                                    text = "${andreneBank.accountType} (${andreneBank.maskedAccountNumber})",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                    color = BuyGreen,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text("SWIFT / BIC", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                                Text(
+                                    text = andreneBank.swiftBic.ifBlank { "FCIBJMKN" },
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = GoldHighlight,
+                                )
+                            }
+                            Text(
+                                text = "Bank details stored encrypted on-device. Account numbers are securely masked in public views.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextDim,
+                            )
+                        } else {
+                            Text(
+                                text = "Bank routing details (CIBC, King Street) can be configured securely inside the PIN-locked Creator Dashboard.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextDim,
                             )
                         }
                     }

@@ -243,11 +243,34 @@ data class AdSensePrepConfig(
     val includeInRevenueSplit: Boolean = true,
 )
 
+data class OwnerBankPayoutDetails(
+    val bankName: String = "CIBC FirstCaribbean",
+    val accountHolder: String = "Andrene Brown",
+    val accountNumber: String = "",
+    val accountType: String = "Checking",
+    val branch: String = "King Street",
+    val swiftBic: String = "FCIBJMKN",
+) {
+    val isConfigured: Boolean
+        get() = bankName.isNotBlank() && accountNumber.isNotBlank()
+
+    val maskedAccountNumber: String
+        get() {
+            val num = accountNumber.trim()
+            return if (num.length > 4) {
+                "•".repeat(num.length - 4) + num.takeLast(4)
+            } else {
+                num
+            }
+        }
+}
+
 data class CreatorSettings(
     val pinSalt: String = "",
     val pinHash: String = "",
     val web3: Web3EngagementConfig = Web3EngagementConfig(),
     val adSense: AdSensePrepConfig = AdSensePrepConfig(),
+    val andreneBankPayout: OwnerBankPayoutDetails = OwnerBankPayoutDetails(),
 ) {
     val isPinConfigured: Boolean get() = pinSalt.isNotBlank() && pinHash.isNotBlank()
 }

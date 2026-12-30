@@ -21,9 +21,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -46,12 +49,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AdSensePrepConfig
 import com.example.data.BusinessRegistration
 import com.example.data.CreatorPinSecurity
+import com.example.data.OwnerBankPayoutDetails
 import com.example.data.RevenueSplitBreakdown
 import com.example.data.Web3EngagementConfig
 import com.example.data.formatPrice
@@ -86,6 +91,7 @@ fun CreatorDashboardScreen(
         adSense: AdSensePrepConfig,
         andreneId: String,
         bishmeezyId: String,
+        andreneBankPayout: OwnerBankPayoutDetails,
     ) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -118,6 +124,15 @@ fun CreatorDashboardScreen(
     var bishmeezyId by remember(state.integrationConfig.bishmeezyPayoutAccountId) {
         mutableStateOf(state.integrationConfig.bishmeezyPayoutAccountId)
     }
+
+    val bankPayout = creator.andreneBankPayout
+    var bankName by remember(bankPayout) { mutableStateOf(bankPayout.bankName.ifBlank { "CIBC FirstCaribbean" }) }
+    var accountHolder by remember(bankPayout) { mutableStateOf(bankPayout.accountHolder.ifBlank { "Andrene Brown" }) }
+    var accountNumber by remember(bankPayout) { mutableStateOf(bankPayout.accountNumber) }
+    var accountType by remember(bankPayout) { mutableStateOf(bankPayout.accountType.ifBlank { "Checking" }) }
+    var branch by remember(bankPayout) { mutableStateOf(bankPayout.branch.ifBlank { "King Street" }) }
+    var swiftBic by remember(bankPayout) { mutableStateOf(bankPayout.swiftBic.ifBlank { "FCIBJMKN" }) }
+    var showAccountNumber by remember { mutableStateOf(false) }
 
     var appRevenueInput by remember { mutableStateOf("1000") }
     var adSenseRevenueInput by remember { mutableStateOf("250") }
@@ -507,6 +522,90 @@ fun CreatorDashboardScreen(
                     modifier = Modifier.fillMaxWidth().testTag("creator_bishmeezy_id_input"),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+                SectionHeader(title = "ANDRENE (40%) DIRECT BANK TRANSFER DETAILS", accentGold = true)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Configure direct bank payout routing for Andrene's 40% earnings. Sensitive details are stored encrypted on-device and masked in all public portfolio views.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDim,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CreatorField(
+                        label = "Bank Name",
+                        value = bankName,
+                        onValueChange = { bankName = it },
+                        placeholder = "e.g. CIBC",
+                        modifier = Modifier.weight(1f).testTag("creator_bank_name_input"),
+                    )
+                    CreatorField(
+                        label = "Branch",
+                        value = branch,
+                        onValueChange = { branch = it },
+                        placeholder = "e.g. King Street",
+                        modifier = Modifier.weight(1f).testTag("creator_bank_branch_input"),
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CreatorField(
+                        label = "Account Holder",
+                        value = accountHolder,
+                        onValueChange = { accountHolder = it },
+                        placeholder = "e.g. Andrene Brown",
+                        modifier = Modifier.weight(1.2f).testTag("creator_account_holder_input"),
+                    )
+                    CreatorField(
+                        label = "Type",
+                        value = accountType,
+                        onValueChange = { accountType = it },
+                        placeholder = "Checking",
+                        modifier = Modifier.weight(0.8f).testTag("creator_account_type_input"),
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                CreatorField(
+                    label = "Account Number",
+                    value = accountNumber,
+                    onValueChange = { next ->
+                        if (next.all { it.isDigit() || it.isWhitespace() || it == '-' }) {
+                            accountNumber = next
+                        }
+                    },
+                    placeholder = "e.g. 1002323123",
+                    keyboardType = KeyboardType.Number,
+                    visualTransformation = if (showAccountNumber) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { showAccountNumber = !showAccountNumber },
+                            modifier = Modifier.testTag("toggle_bank_account_visibility"),
+                        ) {
+                            Icon(
+                                imageVector = if (showAccountNumber) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                contentDescription = if (showAccountNumber) "Hide account number" else "Show account number",
+                                tint = GoldHighlight,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("creator_account_number_input"),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                CreatorField(
+                    label = "SWIFT / BIC Code",
+                    value = swiftBic,
+                    onValueChange = { swiftBic = it },
+                    placeholder = "e.g. FCIBJMKN",
+                    modifier = Modifier.fillMaxWidth().testTag("creator_swift_bic_input"),
+                )
+                Spacer(modifier = Modifier.height(14.dp))
                 Button(
                     onClick = {
                         onSaveCreatorConfig(
@@ -523,6 +622,14 @@ fun CreatorDashboardScreen(
                             ),
                             andreneId.trim(),
                             bishmeezyId.trim(),
+                            OwnerBankPayoutDetails(
+                                bankName = bankName.trim().ifBlank { "CIBC FirstCaribbean" },
+                                accountHolder = accountHolder.trim().ifBlank { "Andrene Brown" },
+                                accountNumber = accountNumber.trim(),
+                                accountType = accountType.trim().ifBlank { "Checking" },
+                                branch = branch.trim().ifBlank { "King Street" },
+                                swiftBic = swiftBic.trim().ifBlank { "FCIBJMKN" },
+                            ),
                         )
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = ObsidianBlack),
@@ -733,6 +840,8 @@ private fun CreatorField(
     placeholder: String = "",
     keyboardType: KeyboardType = KeyboardType.Text,
     enabled: Boolean = true,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -745,6 +854,8 @@ private fun CreatorField(
         },
         singleLine = true,
         enabled = enabled,
+        visualTransformation = visualTransformation,
+        trailingIcon = trailingIcon,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         textStyle = MaterialTheme.typography.bodySmall.copy(color = TextPrimary),
         colors = OutlinedTextFieldDefaults.colors(

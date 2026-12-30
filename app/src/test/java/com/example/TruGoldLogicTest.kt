@@ -194,4 +194,25 @@ class TruGoldLogicTest {
         val boughtGrams = 100.0 / vault.pricePerGramUsd
         assertEquals(1.17, boughtGrams, 0.01)
     }
+
+    @Test
+    fun `owner bank payout details masks account numbers securely and validates setup`() {
+        val empty = com.example.data.OwnerBankPayoutDetails()
+        assertEquals(false, empty.isConfigured)
+        assertEquals("", empty.maskedAccountNumber)
+
+        val dummy = com.example.data.OwnerBankPayoutDetails(
+            bankName = "Example Bank",
+            accountHolder = "Sample Holder",
+            accountNumber = "1234567890",
+            accountType = "Checking",
+            branch = "Main Branch",
+        )
+        assertTrue(dummy.isConfigured)
+        assertEquals("••••••7890", dummy.maskedAccountNumber)
+
+        val shortNumber = dummy.copy(accountNumber = "1234")
+        assertEquals("1234", shortNumber.maskedAccountNumber)
+    }
 }
+

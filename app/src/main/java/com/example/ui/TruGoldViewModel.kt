@@ -639,6 +639,7 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
         adSense: com.example.data.AdSensePrepConfig,
         andreneId: String,
         bishmeezyId: String,
+        andreneBankPayout: com.example.data.OwnerBankPayoutDetails = com.example.data.OwnerBankPayoutDetails(),
     ) {
         val current = _uiState.value.integrationConfig
         val updated = current.copy(
@@ -647,6 +648,7 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
             creatorSettings = current.creatorSettings.copy(
                 web3 = web3,
                 adSense = adSense,
+                andreneBankPayout = andreneBankPayout,
             ),
         )
         viewModelScope.launch {
