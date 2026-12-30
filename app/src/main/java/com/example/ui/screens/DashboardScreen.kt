@@ -254,9 +254,9 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Credit & Revenue Share line exactly as specified
+                // Public credit line (revenue share split is private in admin only)
                 Text(
-                    text = "Credit: ${state.creditName}\nRevenue Share: ${state.revenueSharePercent}% Automatic Payout",
+                    text = "Credit: ${state.creditName}",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = PlayfairDisplayFontFamily,
                         fontSize = 12.sp,
@@ -266,7 +266,7 @@ fun DashboardScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("credit_revenue_share_text"),
+                        .testTag("credit_text"),
                 )
             }
         }

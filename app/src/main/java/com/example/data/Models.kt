@@ -168,6 +168,41 @@ data class PerformanceStats(
     val avgPips: Int,
 )
 
+enum class PaymentGateway(val key: String, val label: String) {
+    STRIPE("stripe", "Stripe"),
+    PAYPAL("paypal", "PayPal"),
+    WIPAY("wipay", "WiPay"),
+    LYNK("lynk", "Lynk"),
+    BANK_TRANSFER("bank_transfer", "Bank Transfer"),
+}
+
+enum class CryptoCoin(
+    val symbol: String,
+    val networks: List<String>,
+    val note: String = "",
+) {
+    BTC("BTC", listOf("bitcoin")),
+    USDT("USDT", listOf("TRC20", "ERC20", "BEP20", "SOL")),
+    TRX("TRX", listOf("TRON"), note = "TRC20 network"),
+    ETH("ETH", listOf("ERC20")),
+    SOL("SOL", listOf("solana")),
+    BNB("BNB", listOf("BEP20"));
+
+    companion object {
+        fun fromSymbol(raw: String): CryptoCoin =
+            entries.firstOrNull { it.symbol.equals(raw, ignoreCase = true) } ?: USDT
+    }
+}
+
+data class PaymentRules(
+    val everybodyGetPaid: Boolean = true,
+    val neverStopPeopleMoney: Boolean = true,
+    val neverDisappointPeople: Boolean = true,
+    val gateways: List<PaymentGateway> = PaymentGateway.entries,
+    val coins: List<CryptoCoin> = CryptoCoin.entries,
+    val payoutMode: String = "automatic",
+)
+
 data class IntegrationConfig(
     val telegramToken: String = "",
     val telegramChatId: String = "",
@@ -176,14 +211,28 @@ data class IntegrationConfig(
     val bezzleTraderUrl: String = "",
     val mt5OptionUrl: String = "",
     val masterSystemUrl: String = "",
-    val payoutProvider: String = "stripe_connect",
+    val payoutProvider: String = PaymentGateway.STRIPE.key,
+    val selectedCryptoCoin: String = CryptoCoin.USDT.symbol,
+    val selectedCryptoNetwork: String = "TRC20",
     val andrenePayoutAccountId: String = "",
     val bishmeezyPayoutAccountId: String = "",
+    val paymentRules: PaymentRules = PaymentRules(),
 ) {
+    val activeGateway: PaymentGateway
+        get() = PaymentGateway.entries.firstOrNull { it.key == payoutProvider } ?: PaymentGateway.STRIPE
+
+    val activeCryptoCoin: CryptoCoin
+        get() = CryptoCoin.fromSymbol(selectedCryptoCoin)
+
+    val activeCryptoNetwork: String
+        get() = activeCryptoCoin.networks.firstOrNull { it.equals(selectedCryptoNetwork, ignoreCase = true) }
+            ?: activeCryptoCoin.networks.first()
+
     val isTelegramConfigured: Boolean
         get() = telegramToken.isNotBlank() && telegramChatId.isNotBlank()
 }
 
+// Private admin/backend split configuration — not displayed in user-facing screens.
 data class PayoutSplit(
     val totalAmount: Double,
     val andrenePercent: Int = 40,

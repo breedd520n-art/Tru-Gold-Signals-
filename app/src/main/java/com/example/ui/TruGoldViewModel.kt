@@ -99,7 +99,6 @@ data class TruGoldUiState(
     val targetPrice: Double = 2412.00,
     val autoExecEnabled: Boolean = true,
     val creditName: String = SignalSeedData.CREDIT_NAME,
-    val revenueSharePercent: Int = 40,
     val bullishMoodPercent: Int = 84,
     val volatilityPercent: Int = 62,
     val insightText: String = "Gold consolidation breakout above 2,380. Momentum and volume confirming bullish continuation.",
@@ -523,6 +522,41 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
                     rewardRatioInput = rewardRatio,
                 )
             )
+        }
+    }
+
+    fun selectPaymentGateway(gateway: com.example.data.PaymentGateway) {
+        val updated = _uiState.value.integrationConfig.copy(payoutProvider = gateway.key)
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("Primary payout gateway set to ${gateway.label}.")
+        }
+    }
+
+    fun selectCryptoCoin(coin: com.example.data.CryptoCoin) {
+        val current = _uiState.value.integrationConfig
+        val nextNetwork = coin.networks
+            .firstOrNull { it.equals(current.selectedCryptoNetwork, ignoreCase = true) }
+            ?: coin.networks.first()
+        val updated = current.copy(
+            selectedCryptoCoin = coin.symbol,
+            selectedCryptoNetwork = nextNetwork,
+        )
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("Selected ${coin.symbol} ($nextNetwork).")
+        }
+    }
+
+    fun selectCryptoNetwork(network: String) {
+        val current = _uiState.value.integrationConfig
+        val coin = current.activeCryptoCoin
+        val validNetwork = coin.networks.firstOrNull { it.equals(network, ignoreCase = true) }
+            ?: return
+        val updated = current.copy(selectedCryptoNetwork = validNetwork)
+        viewModelScope.launch {
+            configStore.saveConfig(updated)
+            _messages.tryEmit("Network set to ${coin.symbol} • $validNetwork.")
         }
     }
 

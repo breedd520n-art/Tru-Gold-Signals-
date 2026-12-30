@@ -20,6 +20,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +53,14 @@ import com.example.ui.theme.SignalBorder
 import com.example.ui.theme.TextDim
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import com.example.data.CryptoCoin
+import com.example.data.PaymentGateway
+import com.example.ui.theme.BuyGreenBg
+import com.example.ui.theme.ObsidianBlack
+import androidx.compose.foundation.layout.defaultMinSize
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -58,6 +70,9 @@ fun PerformanceScreen(
     state: TruGoldUiState,
     onUpdateCalculator: (balance: String, risk: String, sl: String, rr: String) -> Unit,
     onClearHistory: () -> Unit,
+    onSelectGateway: (PaymentGateway) -> Unit = {},
+    onSelectCryptoCoin: (CryptoCoin) -> Unit = {},
+    onSelectCryptoNetwork: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val stats = state.performanceStats
@@ -212,6 +227,204 @@ fun PerformanceScreen(
         }
 
         item {
+            val activeGateway = state.integrationConfig.activeGateway
+            val rules = state.integrationConfig.paymentRules
+
+            TerminalCard(borderColor = GoldBorderGlow.copy(alpha = 0.5f)) {
+                SectionHeader(
+                    title = "PAYMENT RULES",
+                    accentGold = true,
+                    trailing = {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(BuyGreenBg)
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = rules.payoutMode.uppercase(Locale.US),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = BuyGreen,
+                            )
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Credit: ${state.creditName}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = GoldHighlight,
+                )
+                Text(
+                    text = "Gateway routing keeps payouts flowing across connected providers. Bank details are never stored in code.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDim,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Payment Rules status indicators
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ObsidianElevated)
+                        .border(1.dp, SignalBorder, RoundedCornerShape(10.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    PaymentRuleRow("Everybody gets paid", rules.everybodyGetPaid)
+                    PaymentRuleRow("Never stop people money (failover ready)", rules.neverStopPeopleMoney)
+                    PaymentRuleRow("Never disappoint people (automatic payouts)", rules.neverDisappointPeople)
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "PAYOUT GATEWAYS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    rules.gateways.forEach { gateway ->
+                        val selected = gateway == activeGateway
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) GoldPrimary else ObsidianElevated)
+                                .border(
+                                    1.dp,
+                                    if (selected) GoldHighlight else SignalBorder,
+                                    RoundedCornerShape(8.dp),
+                                )
+                                .clickable { onSelectGateway(gateway) }
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .testTag("gateway_${gateway.key}"),
+                        ) {
+                            Text(
+                                text = gateway.label,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = if (selected) ObsidianBlack else TextMuted,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                val activeCoin = state.integrationConfig.activeCryptoCoin
+                val activeNetwork = state.integrationConfig.activeCryptoNetwork
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "CRYPTO COINS & NETWORKS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextMuted,
+                    )
+                    Text(
+                        text = if (activeCoin.note.isNotEmpty()) {
+                            "${activeCoin.symbol} • $activeNetwork (${activeCoin.note})"
+                        } else {
+                            "${activeCoin.symbol} • $activeNetwork"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = GoldHighlight,
+                        modifier = Modifier.testTag("selected_crypto_summary"),
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    rules.coins.forEach { coin ->
+                        val selected = coin == activeCoin
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onSelectCryptoCoin(coin) }
+                                .testTag("coin_${coin.symbol}"),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (selected) GoldPrimary else ObsidianElevated)
+                                    .border(
+                                        1.dp,
+                                        if (selected) GoldHighlight else SignalBorder,
+                                        RoundedCornerShape(8.dp),
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                            ) {
+                                Text(
+                                    text = coin.symbol,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (selected) ObsidianBlack else TextMuted,
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    activeCoin.networks.forEach { network ->
+                        val selected = network.equals(activeNetwork, ignoreCase = true)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onSelectCryptoNetwork(network) }
+                                .testTag("network_${activeCoin.symbol}_$network"),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (selected) BuyGreenBg else ObsidianElevated)
+                                    .border(
+                                        1.dp,
+                                        if (selected) BuyGreen else SignalBorder,
+                                        RoundedCornerShape(8.dp),
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = if (activeCoin.note.isNotEmpty() && activeCoin.networks.size == 1) {
+                                        "$network · ${activeCoin.note}"
+                                    } else {
+                                        network
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (selected) BuyGreen else TextDim,
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = "Wallet addresses are never stored in app code. Live crypto transfers require connecting a provider backend.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDim,
+                )
+            }
+        }
+
+        item {
             TerminalCard(borderColor = GoldBorderCard) {
                 SectionHeader(
                     title = stringResource(R.string.dispatch_history_title).uppercase(Locale.US),
@@ -339,6 +552,26 @@ private fun CalcResult(label: String, value: String, color: Color) {
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = color,
+        )
+    }
+}
+
+@Composable
+private fun PaymentRuleRow(label: String, enabled: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextPrimary,
+        )
+        Text(
+            text = if (enabled) "● ON" else "OFF",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = if (enabled) BuyGreen else TextDim,
         )
     }
 }

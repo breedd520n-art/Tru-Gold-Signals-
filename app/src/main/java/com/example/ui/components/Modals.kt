@@ -96,14 +96,9 @@ fun IntegrationsSheet(
     var bezzleTraderUrl by remember(currentConfig) { mutableStateOf(currentConfig.bezzleTraderUrl) }
     var mt5Url by remember(currentConfig) { mutableStateOf(currentConfig.mt5OptionUrl) }
     var masterUrl by remember(currentConfig) { mutableStateOf(currentConfig.masterSystemUrl) }
-    var andrenePayoutId by remember(currentConfig) { mutableStateOf(currentConfig.andrenePayoutAccountId) }
-    var bishmeezyPayoutId by remember(currentConfig) { mutableStateOf(currentConfig.bishmeezyPayoutAccountId) }
-    var splitSampleInput by remember { mutableStateOf("100") }
+    var selectedCoin by remember(currentConfig) { mutableStateOf(currentConfig.activeCryptoCoin) }
+    var selectedNetwork by remember(currentConfig) { mutableStateOf(currentConfig.activeCryptoNetwork) }
     var showToken by remember { mutableStateOf(false) }
-
-    val splitSample = splitSampleInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-    val andreneShare = splitSample * 0.40
-    val bishmeezyShare = splitSample * 0.60
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -237,7 +232,8 @@ fun IntegrationsSheet(
                 modifier = Modifier.testTag("input_master_url"),
             )
 
-            // Revenue Share Split (Stripe Connect openings — no bank details stored in code)
+            // Payment Rules & Gateways (revenue split is private in admin only; no bank details in code)
+            var selectedGateway by remember(currentConfig) { mutableStateOf(currentConfig.activeGateway) }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -248,7 +244,7 @@ fun IntegrationsSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "PAYOUT SPLIT (STRIPE CONNECT)",
+                    text = "PAYMENT RULES & GATEWAYS",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp,
@@ -256,44 +252,110 @@ fun IntegrationsSheet(
                     color = GoldPrimary,
                 )
                 Text(
-                    text = "Bank details are entered securely in Stripe Connect only—never inside the app code.",
+                    text = "Automatic payouts across Stripe, PayPal, WiPay, Lynk & Bank Transfer. Bank details stay securely in each provider—never inside app code.",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextDim,
                 )
-                ConfigTextField(
-                    label = "Andrene Ms Brouwney Brown (40%) Account ID",
-                    value = andrenePayoutId,
-                    onValueChange = { andrenePayoutId = it },
-                    placeholder = "acct_...",
-                )
-                ConfigTextField(
-                    label = "Bishmeezy (60%) Account ID",
-                    value = bishmeezyPayoutId,
-                    onValueChange = { bishmeezyPayoutId = it },
-                    placeholder = "acct_...",
-                )
-                ConfigTextField(
-                    label = "Preview Split Amount ($)",
-                    value = splitSampleInput,
-                    onValueChange = { next ->
-                        if (next.isEmpty() || next.matches(Regex("^\\d*\\.?\\d*$"))) splitSampleInput = next
-                    },
-                    keyboardType = KeyboardType.Decimal,
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    com.example.data.PaymentGateway.entries.forEach { gateway ->
+                        val active = selectedGateway == gateway
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (active) GoldPrimary else ObsidianCard)
+                                .border(
+                                    1.dp,
+                                    if (active) GoldPrimary else SignalBorder,
+                                    RoundedCornerShape(8.dp),
+                                )
+                                .clickable { selectedGateway = gateway }
+                                .padding(horizontal = 10.dp, vertical = 7.dp)
+                                .testTag("sheet_gateway_${gateway.key}"),
+                        ) {
+                            Text(
+                                text = gateway.label,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = if (active) ObsidianBlack else TextMuted,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "CRYPTO COINS & NETWORKS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = "Andrene (40%): $${formatPrice(andreneShare)}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = GoldPrimary,
-                    )
-                    Text(
-                        text = "Bishmeezy (60%): $${formatPrice(bishmeezyShare)}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = BuyGreen,
-                    )
+                    com.example.data.CryptoCoin.entries.forEach { coin ->
+                        val active = selectedCoin == coin
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (active) GoldPrimary else ObsidianCard)
+                                .border(
+                                    1.dp,
+                                    if (active) GoldPrimary else SignalBorder,
+                                    RoundedCornerShape(8.dp),
+                                )
+                                .clickable {
+                                    selectedCoin = coin
+                                    if (coin.networks.none { it.equals(selectedNetwork, ignoreCase = true) }) {
+                                        selectedNetwork = coin.networks.first()
+                                    }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 7.dp)
+                                .testTag("sheet_coin_${coin.symbol}"),
+                        ) {
+                            Text(
+                                text = coin.symbol,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = if (active) ObsidianBlack else TextMuted,
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    selectedCoin.networks.forEach { network ->
+                        val active = selectedNetwork.equals(network, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (active) BuyGreen.copy(alpha = 0.14f) else ObsidianCard)
+                                .border(
+                                    1.dp,
+                                    if (active) BuyGreen else SignalBorder,
+                                    RoundedCornerShape(8.dp),
+                                )
+                                .clickable { selectedNetwork = network }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("sheet_network_${selectedCoin.symbol}_$network"),
+                        ) {
+                            Text(
+                                text = if (selectedCoin.note.isNotEmpty() && selectedCoin.networks.size == 1) {
+                                    "$network (${selectedCoin.note})"
+                                } else {
+                                    network
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (active) BuyGreen else TextDim,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -314,9 +376,11 @@ fun IntegrationsSheet(
                             bezzleTraderUrl = bezzleTraderUrl.trim(),
                             mt5OptionUrl = mt5Url.trim(),
                             masterSystemUrl = masterUrl.trim(),
-                            payoutProvider = "stripe_connect",
-                            andrenePayoutAccountId = andrenePayoutId.trim(),
-                            bishmeezyPayoutAccountId = bishmeezyPayoutId.trim(),
+                            payoutProvider = selectedGateway.key,
+                            selectedCryptoCoin = selectedCoin.symbol,
+                            selectedCryptoNetwork = selectedNetwork,
+                            andrenePayoutAccountId = currentConfig.andrenePayoutAccountId,
+                            bishmeezyPayoutAccountId = currentConfig.bishmeezyPayoutAccountId,
                         )
                     )
                 },

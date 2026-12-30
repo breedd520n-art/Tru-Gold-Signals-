@@ -1,0 +1,92 @@
+package com.example
+
+import com.example.data.PayoutSplit
+import com.example.data.SignalDirection
+import com.example.data.SignalSeedData
+import com.example.data.Timeframe
+import com.example.data.TradingSignal
+import com.example.ui.CalculatorState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TruGoldLogicTest {
+
+    @Test
+    fun `payout split calculates 40 and 60 percent correctly`() {
+        val split = PayoutSplit(totalAmount = 100.0)
+        assertEquals(40.0, split.andreneAmount, 0.001)
+        assertEquals(60.0, split.bishmeezyAmount, 0.001)
+    }
+
+    @Test
+    fun `position calculator computes gold lot size and potential profit`() {
+        val calc = CalculatorState(
+            balanceInput = "10000",
+            riskPercentInput = "1.0",
+            stopLossPointsInput = "10.0",
+            rewardRatioInput = "2.5",
+        )
+        assertEquals(100.0, calc.riskDollars, 0.001)
+        assertEquals(0.10, calc.recommendedLots, 0.001)
+        assertEquals(250.0, calc.potentialProfit, 0.001)
+    }
+
+    @Test
+    fun `telegram signal message includes pair entry target stop and confidence`() {
+        val signal = TradingSignal(
+            id = "t1",
+            pair = "XAU/USD",
+            direction = SignalDirection.BUY,
+            entryPrice = 2385.47,
+            takeProfit = 2412.00,
+            stopLoss = 2376.00,
+            confidence = 93,
+            timeframe = Timeframe.M15,
+            title = "BezzlePulse Buy",
+        )
+        val text = signal.formatTelegramText()
+        assertTrue(text.contains("XAU/USD"))
+        assertTrue(text.contains("2,385.47"))
+        assertTrue(text.contains("2,412.00"))
+        assertTrue(text.contains("2,376.00"))
+        assertTrue(text.contains("93%"))
+    }
+
+    @Test
+    fun `seed base data matches updated BezzlePulse configuration`() {
+        assertEquals(2385.47, SignalSeedData.BASE_PRICE, 0.001)
+        assertEquals(93, SignalSeedData.BASE_SCORE)
+        assertEquals("Andrene Ms Brouwney Brown", SignalSeedData.CREDIT_NAME)
+    }
+
+    @Test
+    fun `payment rules include all five gateways and automatic payout`() {
+        val rules = com.example.data.PaymentRules()
+        assertTrue(rules.everybodyGetPaid)
+        assertTrue(rules.neverStopPeopleMoney)
+        assertTrue(rules.neverDisappointPeople)
+        assertEquals("automatic", rules.payoutMode)
+        assertEquals(
+            listOf("stripe", "paypal", "wipay", "lynk", "bank_transfer"),
+            rules.gateways.map { it.key },
+        )
+    }
+
+    @Test
+    fun `supported crypto coins and networks match configuration`() {
+        assertEquals(listOf("bitcoin"), com.example.data.CryptoCoin.BTC.networks)
+        assertEquals(listOf("TRC20", "ERC20", "BEP20", "SOL"), com.example.data.CryptoCoin.USDT.networks)
+        assertEquals(listOf("TRON"), com.example.data.CryptoCoin.TRX.networks)
+        assertEquals("TRC20 network", com.example.data.CryptoCoin.TRX.note)
+        assertEquals(listOf("ERC20"), com.example.data.CryptoCoin.ETH.networks)
+        assertEquals(listOf("solana"), com.example.data.CryptoCoin.SOL.networks)
+        assertEquals(listOf("BEP20"), com.example.data.CryptoCoin.BNB.networks)
+
+        val mismatched = com.example.data.IntegrationConfig(
+            selectedCryptoCoin = "BTC",
+            selectedCryptoNetwork = "TRC20",
+        )
+        assertEquals("bitcoin", mismatched.activeCryptoNetwork)
+    }
+}
