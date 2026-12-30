@@ -96,6 +96,8 @@ fun IntegrationsSheet(
     var bezzleTraderUrl by remember(currentConfig) { mutableStateOf(currentConfig.bezzleTraderUrl) }
     var mt5Url by remember(currentConfig) { mutableStateOf(currentConfig.mt5OptionUrl) }
     var masterUrl by remember(currentConfig) { mutableStateOf(currentConfig.masterSystemUrl) }
+    var orovaDomainUrl by remember(currentConfig) { mutableStateOf(currentConfig.orovaDomainUrl) }
+    var orovaApiBaseUrl by remember(currentConfig) { mutableStateOf(currentConfig.orovaApiBaseUrl) }
     var selectedCoin by remember(currentConfig) { mutableStateOf(currentConfig.activeCryptoCoin) }
     var selectedNetwork by remember(currentConfig) { mutableStateOf(currentConfig.activeCryptoNetwork) }
     var showToken by remember { mutableStateOf(false) }
@@ -230,6 +232,24 @@ fun IntegrationsSheet(
                 placeholder = "https://master.example.com",
                 keyboardType = KeyboardType.Uri,
                 modifier = Modifier.testTag("input_master_url"),
+            )
+
+            ConfigTextField(
+                label = "Orova Vault Domain URL",
+                value = orovaDomainUrl,
+                onValueChange = { orovaDomainUrl = it },
+                placeholder = "https://your-orova-domain.com",
+                keyboardType = KeyboardType.Uri,
+                modifier = Modifier.testTag("input_orova_domain_url"),
+            )
+
+            ConfigTextField(
+                label = "Orova Backend API URL",
+                value = orovaApiBaseUrl,
+                onValueChange = { orovaApiBaseUrl = it },
+                placeholder = "https://your-backend.com",
+                keyboardType = KeyboardType.Uri,
+                modifier = Modifier.testTag("input_orova_api_url"),
             )
 
             // Payment Rules & Gateways (revenue split is private in admin only; no bank details in code)
@@ -376,6 +396,8 @@ fun IntegrationsSheet(
                             bezzleTraderUrl = bezzleTraderUrl.trim(),
                             mt5OptionUrl = mt5Url.trim(),
                             masterSystemUrl = masterUrl.trim(),
+                            orovaDomainUrl = orovaDomainUrl.trim(),
+                            orovaApiBaseUrl = orovaApiBaseUrl.trim(),
                             payoutProvider = selectedGateway.key,
                             selectedCryptoCoin = selectedCoin.symbol,
                             selectedCryptoNetwork = selectedNetwork,
@@ -384,6 +406,7 @@ fun IntegrationsSheet(
                             creatorSettings = currentConfig.creatorSettings,
                             brokerConnect = currentConfig.brokerConnect,
                             rewardsAccount = currentConfig.rewardsAccount,
+                            orovaGoldVault = currentConfig.orovaGoldVault,
                         )
                     )
                 },

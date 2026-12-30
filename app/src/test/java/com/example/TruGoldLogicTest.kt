@@ -184,4 +184,14 @@ class TruGoldLogicTest {
         assertEquals(14916.0, split.bishmeezyAmount, 0.001)
         assertEquals(9944.0, split.andreneAmount, 0.001)
     }
+
+    @Test
+    fun `orova gold vault calculates troy ounce value accurately`() {
+        val vault = com.example.data.OrovaGoldVaultState(goldGrams = 10.0, goldPricePerOz = 2650.0)
+        assertEquals(852, kotlin.math.round(vault.goldValueUsd).toInt())
+        assertEquals(85.20, vault.pricePerGramUsd, 0.01)
+        assertEquals("https://api.gold-api.com/price/XAU", com.example.data.OrovaGoldVaultState.GOLD_API_XAU_URL)
+        val boughtGrams = 100.0 / vault.pricePerGramUsd
+        assertEquals(1.17, boughtGrams, 0.01)
+    }
 }

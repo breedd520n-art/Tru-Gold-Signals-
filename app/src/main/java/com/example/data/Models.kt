@@ -321,6 +321,21 @@ val sampleTopTraders = listOf(
     TopTraderEntry(3, "TraderKing", "+$5,310", "VIP"),
 )
 
+data class OrovaGoldVaultState(
+    val goldGrams: Double = 10.0,
+    val goldPricePerOz: Double = 2650.0,
+    val vaultCashUsd: Double = 1000.0,
+    val cardReadyUsd: Double = 0.0,
+) {
+    val pricePerGramUsd: Double get() = goldPricePerOz / TROY_OZ_GRAMS
+    val goldValueUsd: Double get() = goldGrams * pricePerGramUsd
+
+    companion object {
+        const val TROY_OZ_GRAMS = 31.1035
+        const val GOLD_API_XAU_URL = "https://api.gold-api.com/price/XAU"
+    }
+}
+
 data class IntegrationConfig(
     val telegramToken: String = "",
     val telegramChatId: String = "",
@@ -329,6 +344,8 @@ data class IntegrationConfig(
     val bezzleTraderUrl: String = "",
     val mt5OptionUrl: String = "",
     val masterSystemUrl: String = "",
+    val orovaDomainUrl: String = "",
+    val orovaApiBaseUrl: String = "",
     val payoutProvider: String = PaymentGateway.STRIPE.key,
     val selectedCryptoCoin: String = CryptoCoin.USDT.symbol,
     val selectedCryptoNetwork: String = "TRC20",
@@ -339,6 +356,7 @@ data class IntegrationConfig(
     val creatorSettings: CreatorSettings = CreatorSettings(),
     val brokerConnect: BrokerConnectConfig = BrokerConnectConfig(),
     val rewardsAccount: RewardsAccountState = RewardsAccountState(),
+    val orovaGoldVault: OrovaGoldVaultState = OrovaGoldVaultState(),
 ) {
     val activeGateway: PaymentGateway
         get() = PaymentGateway.entries.firstOrNull { it.key == payoutProvider } ?: PaymentGateway.STRIPE

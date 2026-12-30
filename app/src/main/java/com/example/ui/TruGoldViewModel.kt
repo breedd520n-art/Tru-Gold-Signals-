@@ -138,6 +138,10 @@ data class TruGoldUiState(
         "Bishmeezy" to "Welcome family!",
         "Andrene" to "Let's win today!",
     ),
+    val orovaLastLog: String? = null,
+    val orovaLiveGoldOz: Double? = null,
+    val isFetchingOrovaPrice: Boolean = false,
+    val orovaPriceUnavailable: Boolean = false,
 ) {
     val filteredSignals: List<TradingSignal>
         get() {
@@ -180,6 +184,7 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
     init {
         observePersistence()
         startDemoFeed()
+        refreshOrovaGoldPrice()
     }
 
     private fun observePersistence() {
@@ -850,6 +855,101 @@ class TruGoldViewModel(application: Application) : AndroidViewModel(application)
 
     fun notifyInstallInfo() {
         _messages.tryEmit("Export APK/AAB from the settings menu to install Tru Gold Signals on your phone.")
+    }
+
+    fun refreshOrovaGoldPrice() {
+        if (_uiState.value.isFetchingOrovaPrice) return
+        _uiState.update { it.copy(isFetchingOrovaPrice = true) }
+        viewModelScope.launch {
+            when (val result = integrationClient.fetchPriceFromApi(com.example.data.OrovaGoldVaultState.GOLD_API_XAU_URL)) {
+                is PriceFetchResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            orovaLiveGoldOz = result.price,
+                            isFetchingOrovaPrice = false,
+                            orovaPriceUnavailable = false,
+                        )
+                    }
+                }
+                is PriceFetchResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isFetchingOrovaPrice = false,
+                            orovaPriceUnavailable = true,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun notifyOrovaDomainMissing() {
+        _messages.tryEmit("Add your Orova Vault Domain URL (https://...) in GO LIVE integrations first.")
+    }
+
+    fun tradeOrovaGold(usdAmount: Double, isBuy: Boolean) {
+        if (usdAmount <= 0.0) {
+            _messages.tryEmit("Enter a valid USD amount.")
+            return
+        }
+        val state = _uiState.value
+        val current = state.integrationConfig
+        val vault = current.orovaGoldVault
+        val effectiveOzPrice = state.orovaLiveGoldOz ?: vault.goldPricePerOz
+        val pricePerGram = effectiveOzPrice / com.example.data.OrovaGoldVaultState.TROY_OZ_GRAMS
+        val grams = usdAmount / pricePerGram
+
+        val updatedVault: com.example.data.OrovaGoldVaultState
+        val logText: String
+        if (isBuy) {
+            if (vault.vaultCashUsd < usdAmount) {
+                val msg = "Not enough Vault USD ($${com.example.data.formatPrice(vault.vaultCashUsd)} available)."
+                _uiState.update { it.copy(orovaLastLog = msg) }
+                _messages.tryEmit(msg)
+                return
+            }
+            updatedVault = vault.copy(
+                vaultCashUsd = (vault.vaultCashUsd - usdAmount).coerceAtLeast(0.0),
+                goldGrams = vault.goldGrams + grams,
+            )
+            logText = "Bought ${"%.2f".format(grams)}g gold (demo preview)."
+        } else {
+            if (vault.goldGrams + 1e-9 < grams) {
+                val msg = "Not enough gold (${"%.2f".format(vault.goldGrams)}g available)."
+                _uiState.update { it.copy(orovaLastLog = msg) }
+                _messages.tryEmit(msg)
+                return
+            }
+            updatedVault = vault.copy(
+                goldGrams = (vault.goldGrams - grams).coerceAtLeast(0.0),
+                vaultCashUsd = vault.vaultCashUsd + usdAmount,
+            )
+            logText = "Sold gold, $${com.example.data.formatPrice(usdAmount)} back in vault, nuh stuck."
+        }
+
+        val updatedConfig = current.copy(orovaGoldVault = updatedVault)
+        viewModelScope.launch {
+            configStore.saveConfig(updatedConfig)
+            _uiState.update { it.copy(orovaLastLog = logText) }
+            _messages.tryEmit(logText)
+        }
+    }
+
+    fun transferGoldToCard() {
+        val state = _uiState.value
+        val current = state.integrationConfig
+        val vault = current.orovaGoldVault
+        val effectiveOzPrice = state.orovaLiveGoldOz ?: vault.goldPricePerOz
+        val readyAmount = (vault.goldGrams / com.example.data.OrovaGoldVaultState.TROY_OZ_GRAMS) * effectiveOzPrice
+        val updatedConfig = current.copy(
+            orovaGoldVault = vault.copy(cardReadyUsd = readyAmount)
+        )
+        val logText = "Gold value ($${com.example.data.formatPrice(readyAmount)}) ready fi Black Card spend (preview)."
+        viewModelScope.launch {
+            configStore.saveConfig(updatedConfig)
+            _uiState.update { it.copy(orovaLastLog = logText) }
+            _messages.tryEmit(logText)
+        }
     }
 
     override fun onCleared() {

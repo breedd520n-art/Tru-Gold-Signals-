@@ -42,6 +42,7 @@ import com.example.ui.components.BezzlePulseOrb
 import com.example.ui.components.CommunityHubSection
 import com.example.ui.components.CryptoWalletCard
 import com.example.ui.components.GoldCandlestickChart
+import com.example.ui.components.OrovaGoldVaultCard
 import com.example.ui.components.QuickSignalToolsSection
 import com.example.ui.components.RewardsHubSection
 import com.example.ui.theme.BuyGreen
@@ -82,6 +83,11 @@ fun DashboardScreen(
     onJoinLiveRoom: () -> Unit = {},
     onSendChatMessage: (String) -> Unit = {},
     onInstallApp: () -> Unit = {},
+    onBuyOrovaGold: (Double) -> Unit = {},
+    onSellOrovaGold: (Double) -> Unit = {},
+    onGoldToCard: () -> Unit = {},
+    onRefreshOrovaPrice: () -> Unit = {},
+    onOpenOrovaVault: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -381,6 +387,22 @@ fun DashboardScreen(
                 activeCoin = state.integrationConfig.activeCryptoCoin,
                 activeNetwork = state.integrationConfig.activeCryptoNetwork,
                 onSelectCoinAndNetwork = onSelectWalletCoinAndNetwork,
+            )
+        }
+
+        // 3b. Orova Gold Vault Card (Buy / Sell gold & stage for Black Card spend)
+        item {
+            OrovaGoldVaultCard(
+                vault = state.integrationConfig.orovaGoldVault,
+                liveGoldOz = state.orovaLiveGoldOz,
+                isFetchingPrice = state.isFetchingOrovaPrice,
+                priceUnavailable = state.orovaPriceUnavailable,
+                lastLog = state.orovaLastLog,
+                onRefreshLivePrice = onRefreshOrovaPrice,
+                onOpenVault = onOpenOrovaVault,
+                onBuyGold = onBuyOrovaGold,
+                onSellGold = onSellOrovaGold,
+                onGoldToCard = onGoldToCard,
             )
         }
 

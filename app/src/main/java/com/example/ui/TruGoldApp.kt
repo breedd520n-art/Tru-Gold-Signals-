@@ -253,6 +253,19 @@ fun TruGoldApp(viewModel: TruGoldViewModel = viewModel()) {
                             onJoinLiveRoom = viewModel::joinLiveRoom,
                             onSendChatMessage = viewModel::sendCommunityMessage,
                             onInstallApp = viewModel::notifyInstallInfo,
+                            onBuyOrovaGold = { amount -> viewModel.tradeOrovaGold(amount, isBuy = true) },
+                            onSellOrovaGold = { amount -> viewModel.tradeOrovaGold(amount, isBuy = false) },
+                            onGoldToCard = viewModel::transferGoldToCard,
+                            onRefreshOrovaPrice = viewModel::refreshOrovaGoldPrice,
+                            onOpenOrovaVault = {
+                                val domain = state.integrationConfig.orovaDomainUrl.trim()
+                                if (domain.startsWith("https://", ignoreCase = true)) {
+                                    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(domain))
+                                    runCatching { context.startActivity(intent) }
+                                } else {
+                                    viewModel.notifyOrovaDomainMissing()
+                                }
+                            },
                         )
                         AppDestination.SIGNALS -> SignalsScreen(
                             state = state,

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -13,6 +14,7 @@ import com.example.data.BrokerConnectConfig
 import com.example.data.CreatorSettings
 import com.example.data.CryptoCoin
 import com.example.data.IntegrationConfig
+import com.example.data.OrovaGoldVaultState
 import com.example.data.PaymentGateway
 import com.example.data.PaymentRules
 import com.example.data.RewardsAccountState
@@ -61,6 +63,13 @@ class ConfigStore(private val context: Context) {
         val REWARDS_PLAN = stringPreferencesKey("rewards_subscription_plan")
         val REWARDS_VIEWS = intPreferencesKey("rewards_traffic_views")
         val REWARDS_WITHDRAWALS = intPreferencesKey("rewards_pending_withdrawals")
+
+        // Orova Gold Vault demo preview balances
+        val OROVA_GRAMS = doublePreferencesKey("orova_gold_grams")
+        val OROVA_CASH_USD = doublePreferencesKey("orova_vault_cash_usd")
+        val OROVA_CARD_USD = doublePreferencesKey("orova_card_ready_usd")
+        val OROVA_DOMAIN_URL = stringPreferencesKey("orova_domain_url")
+        val OROVA_API_BASE_URL = stringPreferencesKey("orova_api_base_url")
     }
 
     val configFlow: Flow<IntegrationConfig> = context.integrationDataStore.data.map { prefs ->
@@ -85,6 +94,8 @@ class ConfigStore(private val context: Context) {
             bezzleTraderUrl = prefs[Keys.BEZZLE_TRADER_URL].orEmpty(),
             mt5OptionUrl = prefs[Keys.MT5_OPTION_URL].orEmpty(),
             masterSystemUrl = prefs[Keys.MASTER_SYSTEM_URL].orEmpty(),
+            orovaDomainUrl = prefs[Keys.OROVA_DOMAIN_URL].orEmpty(),
+            orovaApiBaseUrl = prefs[Keys.OROVA_API_BASE_URL].orEmpty(),
             payoutProvider = normalizedProvider,
             selectedCryptoCoin = coin.symbol,
             selectedCryptoNetwork = normalizedNetwork,
@@ -118,6 +129,11 @@ class ConfigStore(private val context: Context) {
                 trafficViews = prefs[Keys.REWARDS_VIEWS] ?: 0,
                 pendingWithdrawals = prefs[Keys.REWARDS_WITHDRAWALS] ?: 0,
             ),
+            orovaGoldVault = OrovaGoldVaultState(
+                goldGrams = (prefs[Keys.OROVA_GRAMS] ?: 10.0).coerceAtLeast(0.0),
+                vaultCashUsd = (prefs[Keys.OROVA_CASH_USD] ?: 1000.0).coerceAtLeast(0.0),
+                cardReadyUsd = (prefs[Keys.OROVA_CARD_USD] ?: 0.0).coerceAtLeast(0.0),
+            ),
         )
     }
 
@@ -136,6 +152,8 @@ class ConfigStore(private val context: Context) {
             prefs[Keys.BEZZLE_TRADER_URL] = config.bezzleTraderUrl.trim()
             prefs[Keys.MT5_OPTION_URL] = config.mt5OptionUrl.trim()
             prefs[Keys.MASTER_SYSTEM_URL] = config.masterSystemUrl.trim()
+            prefs[Keys.OROVA_DOMAIN_URL] = config.orovaDomainUrl.trim()
+            prefs[Keys.OROVA_API_BASE_URL] = config.orovaApiBaseUrl.trim()
             prefs[Keys.PAYOUT_PROVIDER] = config.payoutProvider
             prefs[Keys.CRYPTO_COIN] = validCoin.symbol
             prefs[Keys.CRYPTO_NETWORK] = validNetwork
@@ -158,6 +176,9 @@ class ConfigStore(private val context: Context) {
             prefs[Keys.REWARDS_PLAN] = config.rewardsAccount.subscriptionPlan
             prefs[Keys.REWARDS_VIEWS] = config.rewardsAccount.trafficViews.coerceAtLeast(0)
             prefs[Keys.REWARDS_WITHDRAWALS] = config.rewardsAccount.pendingWithdrawals.coerceAtLeast(0)
+            prefs[Keys.OROVA_GRAMS] = config.orovaGoldVault.goldGrams.coerceAtLeast(0.0)
+            prefs[Keys.OROVA_CASH_USD] = config.orovaGoldVault.vaultCashUsd.coerceAtLeast(0.0)
+            prefs[Keys.OROVA_CARD_USD] = config.orovaGoldVault.cardReadyUsd.coerceAtLeast(0.0)
         }
     }
 }
